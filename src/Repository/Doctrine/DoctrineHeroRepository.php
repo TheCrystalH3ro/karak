@@ -34,6 +34,6 @@ class DoctrineHeroRepository extends ServiceEntityRepository implements HeroRepo
     #[Override]
     public function findByGameSessionAndUser(int $gameSessionId, int $userId): ?HeroRecord
     {
-        return $this->findOneBy(['gameSession' => $gameSessionId, 'userId' => $userId]);
+        return $this->findOneBy(['gameSession' => $gameSessionId, 'user' => $userId]);
     }
 }

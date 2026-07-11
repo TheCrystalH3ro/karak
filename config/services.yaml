@@ -21,3 +21,6 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+    App\Repository\HeroRepositoryInterface: '@App\Repository\Doctrine\DoctrineHeroRepository'
+    App\Repository\GameSessionRepositoryInterface: '@App\Repository\Doctrine\DoctrineGameSessionRepository'
+    App\Repository\UserRepositoryInterface: '@App\Repository\Doctrine\DoctrineUserRepository'
