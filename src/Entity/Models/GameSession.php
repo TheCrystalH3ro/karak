@@ -25,7 +25,7 @@ class GameSession
     #[ORM\Column()]
     private int $activeUserId;
 
-    #[ORM\OneToMany(mappedBy: 'gameSession', targetEntity: HeroRecord::class)]
+    #[ORM\OneToMany(mappedBy: 'gameSession', targetEntity: HeroRecord::class, cascade: ['persist'])]
     private Collection $heroRecords;
 
     #[ORM\Column(enumType: GameState::class)]
@@ -63,9 +63,27 @@ class GameSession
         return $this->activeUserId;
     }
 
-    public function advanceTurn(int $nextUserId) : void
+    public function nextUserId(int $userId) : int
     {
-        $this->activeUserId = $nextUserId;
+        $userIds = array_map(fn (HeroRecord $h) => $h->getUser()->getId(), $this->heroRecords->toArray());
+        sort($userIds);
+
+        $currentIndex = array_search($userId, $userIds);
+
+        if ($currentIndex === false)
+            return $userIds[0];
+
+        return $userIds[($currentIndex + 1) % count($userIds)];
+    }
+
+    public function advanceTurn() : void
+    {
+        $this->activeUserId = $this->nextUserId($this->activeUserId);
+    }
+
+    public function addHeroRecord(HeroRecord $heroRecord): void
+    {
+        $this->heroRecords->add($heroRecord);
     }
 
     public function getHeroRecords() : Collection

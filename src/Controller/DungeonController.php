@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Entity\Models\User;
+use App\Enums\Direction;
+use App\Message\Command\MoveCommand;
+use App\Repository\HeroRepositoryInterface;
+use App\Requests\MoveRequest;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+
+final class DungeonController
+{
+    public function __construct(
+        private readonly MessageBusInterface $bus,
+        private readonly HeroRepositoryInterface $heroRepository
+    ) {
+    }
+
+    #[Route('/api/{sessionId}/move', methods: ['POST'])]
+    public function move(#[MapRequestPayload()] MoveRequest $request, int $sessionId, #[CurrentUser()] User $user) : JsonResponse
+    {
+        $userId = $user->getId();
+
+        if ($this->heroRepository->findByGameSessionAndUser($sessionId, $userId) == null)
+            return new JsonResponse(['errors' => ['sessionId' => 'User not found in requested session']], JsonResponse::HTTP_NOT_FOUND);
+
+        $direction = Direction::fromString($request->direction);
+
+        $this->bus->dispatch(new MoveCommand(
+            sessionId: $sessionId,
+            userId: $userId,
+            direction: $direction
+        ));
+
+        return new JsonResponse(['status' => 'accepted'], JsonResponse::HTTP_ACCEPTED);
+    }
+}

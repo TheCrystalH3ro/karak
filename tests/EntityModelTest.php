@@ -14,9 +14,9 @@ use PHPUnit\Framework\TestCase;
 
 final class EntityModelTest extends TestCase
 {
-    private function fakeGameSession() : GameSession
+    private function fakeGameSession(int $activeUserId = 0) : GameSession
     {
-        return new GameSession([], 0, GameState::Active);
+        return new GameSession([], $activeUserId, GameState::Active);
     }
 
     private function fakeUser() : User
@@ -50,10 +50,22 @@ final class EntityModelTest extends TestCase
 
     public function testAdvanceTurn()
     {
-        $session = $this->fakeGameSession();
-        $session->advanceTurn(2);
+        $userA = $this->fakeUser();
+        $userA->setId(14);
 
-        self::assertEquals(2, $session->getActiveUserId());
+        $userB = $this->fakeUser();
+        $userB->setId(27);
+
+        $session = $this->fakeGameSession($userA->getId());
+
+        $this->fakeHeroRecord($session, $userA);
+        $this->fakeHeroRecord($session, $userB);
+
+        self::assertEquals($userA->getId(), $session->getActiveUserId());
+
+        $session->advanceTurn();
+
+        self::assertEquals($userB->getId(), $session->getActiveUserId());
     }
 
     public function testFinish()

@@ -46,6 +46,8 @@ class HeroRecord
         $this->positionY = $positionY;
         $this->health = $health;
         $this->createdAt = new \DateTimeImmutable();
+
+        $this->gameSession->addHeroRecord($this);
     }
 
     public function getId() : ?int

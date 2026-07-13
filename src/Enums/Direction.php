@@ -26,13 +26,7 @@ enum Direction
 
     function toString() : string
     {
-        return match ($this)
-        {
-            self::North => "North",
-            self::East => "East",
-            self::South => "South",
-            self::West => "West"
-        };
+        return $this->name;
     }
 
     static function fromString(string $key) : self
@@ -45,5 +39,10 @@ enum Direction
             "West" => self::West,
             default => throw new UnexpectedValueException()
         };
+    }
+
+    public static function names(): array
+    {
+        return array_map(fn(self $d) => $d->name, self::cases());
     }
 }
