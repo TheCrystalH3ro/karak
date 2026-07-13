@@ -7,10 +7,14 @@ namespace App\Tests;
 use App\Entity\Models\GameSession;
 use App\Entity\Models\HeroRecord;
 use App\Entity\Models\User;
+use App\Entity\Tiles\TunnelTile;
+use App\Enums\Direction;
 use App\Enums\GameState;
+use App\Records\DungeonRecord;
 use App\Repository\GameSessionRepositoryInterface;
 use App\Repository\HeroRepositoryInterface;
 use App\Repository\UserRepositoryInterface;
+use App\Serializer\DungeonSerializer;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Override;
@@ -20,27 +24,45 @@ abstract class AbstractRepositoryTestCase extends KernelTestCase
 {
     private EntityManagerInterface $em;
 
+    private DungeonSerializer $serializer;
+
     protected HeroRepositoryInterface $heroRepository;
     protected UserRepositoryInterface $userRepository;
     protected GameSessionRepositoryInterface $gameSessionRepository;
 
-    protected function fakeGameSession() : GameSession
+    protected function fakeGameSession(array $dungeonState = [], int $activeUserId = 1, GameState $status = GameState::Active) : GameSession
     {
-        $gameSession = new GameSession([], 1, GameState::Active);
+        if (empty($dungeonState))
+        {
+            $tiles = [
+                "X0Y0" => new TunnelTile([
+                    Direction::North,
+                    Direction::South,
+                    Direction::West
+                ])
+            ];
+
+            $record = new DungeonRecord($tiles, []);
+
+            $dungeonState = $this->serializer->serialize($record);
+        }
+
+        $gameSession = new GameSession($dungeonState, $activeUserId, $status);
         $this->gameSessionRepository->save($gameSession);
         return $gameSession;
     }
 
-    protected function fakeUser() : User
+    protected function fakeUser(string $username = "username", string $password = "username") : User
     {
-        $user = new User("username", "username");
+        $user = new User($username);
+        $user->setPassword($password);
         $this->userRepository->save($user);
         return $user;
     }
 
-    protected function fakeHeroRecord(GameSession $gameSession, User $user) : HeroRecord
+    protected function fakeHeroRecord(GameSession $gameSession, User $user, int $positionX = 0, int $positionY = 0, int $health = 5) : HeroRecord
     {
-        $heroRecord = new HeroRecord($gameSession, $user, 2, 5, 3);
+        $heroRecord = new HeroRecord($gameSession, $user, $positionX, $positionY, $health);
         $this->heroRepository->save($heroRecord);
         return $heroRecord;
     }
@@ -51,6 +73,8 @@ abstract class AbstractRepositoryTestCase extends KernelTestCase
         self::bootKernel();
 
         $this->em = self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+
+        $this->serializer = self::getContainer()->get(DungeonSerializer::class);
 
         $this->heroRepository = self::getContainer()->get(HeroRepositoryInterface::class);
         $this->userRepository = self::getContainer()->get(UserRepositoryInterface::class);

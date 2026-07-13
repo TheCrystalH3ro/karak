@@ -30,4 +30,10 @@ class DoctrineUserRepository extends ServiceEntityRepository implements UserRepo
         $em->persist($user);
         $em->flush();
     }
+
+    #[Override]
+    public function findByUsername(string $username): ?User
+    {
+        return $this->findOneBy(["username" => $username]);
+    }
 }

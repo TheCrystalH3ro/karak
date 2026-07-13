@@ -21,7 +21,12 @@ final class EntityModelTest extends TestCase
 
     private function fakeUser() : User
     {
-        return new User("test", "test");
+        return new User("test");
+    }
+
+    private function fakeHeroRecord(GameSession $session, User $user) : HeroRecord
+    {
+        return new HeroRecord($session, $user, 0, 0, 5);
     }
 
     public function testGetHero()

@@ -41,8 +41,8 @@ final class DoctrineGameSessionRepositoryTest extends AbstractRepositoryTestCase
         $gameSessionA = $this->fakeGameSession();
         $gameSessionB = $this->fakeGameSession();
 
-        $userA = $this->fakeUser();
-        $userB = $this->fakeUser();
+        $userA = $this->fakeUser("A");
+        $userB = $this->fakeUser("B");
 
         $this->fakeHeroRecord($gameSessionA, $userA);
         $this->fakeHeroRecord($gameSessionB, $userB);

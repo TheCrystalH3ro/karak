@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Tests;
 
-use App\Entity\Models\HeroRecord;
-
 final class DoctrineHeroRepositoryTest extends AbstractRepositoryTestCase
 {
     public function testFindHeroById(): void
@@ -13,7 +11,7 @@ final class DoctrineHeroRepositoryTest extends AbstractRepositoryTestCase
         $gameSession = $this->fakeGameSession();
         $user = $this->fakeUser();
 
-        $heroRecord = new HeroRecord($gameSession, $user, 7, -6, 3);
+        $heroRecord = $this->fakeHeroRecord($gameSession, $user, 7, -6, 3);
 
         $this->heroRepository->save($heroRecord);
 
@@ -27,7 +25,7 @@ final class DoctrineHeroRepositoryTest extends AbstractRepositoryTestCase
         $gameSession = $this->fakeGameSession();
         $user = $this->fakeUser();
 
-        $heroRecord = new HeroRecord($gameSession, $user, 7, -6, 3);
+        $heroRecord = $this->fakeHeroRecord($gameSession, $user, 7, -6, 3);
 
         $this->heroRepository->save($heroRecord);
 
@@ -40,13 +38,13 @@ final class DoctrineHeroRepositoryTest extends AbstractRepositoryTestCase
     {
         $gameSession = $this->fakeGameSession();
 
-        $userA = $this->fakeUser();
-        $userB = $this->fakeUser();
+        $userA = $this->fakeUser("A");
+        $userB = $this->fakeUser("B");
 
         self::assertNotEquals($userA->getId(), $userB->getId());
 
-        $heroRecordA = new HeroRecord($gameSession, $userA, 2, 0, 5);
-        $heroRecordB = new HeroRecord($gameSession, $userB, 3, 2, 4);
+        $heroRecordA = $this->fakeHeroRecord($gameSession, $userA, 2, 0, 5);
+        $heroRecordB = $this->fakeHeroRecord($gameSession, $userB, 3, 2, 4);
 
         $this->heroRepository->save($heroRecordA);
         $this->heroRepository->save($heroRecordB);
@@ -72,8 +70,8 @@ final class DoctrineHeroRepositoryTest extends AbstractRepositoryTestCase
 
         self::assertNotEquals($gameSessionA->getId(), $gameSessionB->getId());
 
-        $heroRecordA = new HeroRecord($gameSessionA, $user, 2, 0, 5);
-        $heroRecordB = new HeroRecord($gameSessionB, $user, 3, 2, 4);
+        $heroRecordA = $this->fakeHeroRecord($gameSessionA, $user, 2, 0, 5);
+        $heroRecordB = $this->fakeHeroRecord($gameSessionB, $user, 3, 2, 4);
 
         $this->heroRepository->save($heroRecordA);
         $this->heroRepository->save($heroRecordB);
@@ -95,7 +93,7 @@ final class DoctrineHeroRepositoryTest extends AbstractRepositoryTestCase
         $gameSession = $this->fakeGameSession();
         $user = $this->fakeUser();
 
-        $heroRecord = new HeroRecord($gameSession, $user, 7, -6, 3);
+        $heroRecord = $this->fakeHeroRecord($gameSession, $user, 7, -6, 3);
 
         $this->heroRepository->save($heroRecord);
 

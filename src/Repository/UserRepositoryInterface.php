@@ -10,4 +10,6 @@ interface UserRepositoryInterface
 {
     public function get(int $id) : ?User;
     public function save(User $user) : void;
+
+    public function findByUsername(string $username) : ?User;
 }

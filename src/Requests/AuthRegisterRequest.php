@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Requests;
+
+use Symfony\Component\Validator\Constraints as Assert;
+
+final class AuthRegisterRequest
+{
+    #[Assert\NotBlank()]
+    #[Assert\Length(min: 3, max: 255)]
+    public string $username;
+
+    #[Assert\NotBlank()]
+    #[Assert\Length(min: 8, max: 4096)]
+    public string $password;
+}
