@@ -36,6 +36,12 @@ class DoctrineGameSessionRepository extends ServiceEntityRepository implements G
     }
 
     #[Override]
+    public function persist(GameSession $session): void
+    {
+        $this->getEntityManager()->persist($session);
+    }
+
+    #[Override]
     public function findActiveByUserId(int $userId): ?GameSession
     {
         return $this->createQueryBuilder("s")

@@ -10,5 +10,6 @@ interface GameSessionRepositoryInterface
 {
     public function get(int $id) : ?GameSession;
     public function save(GameSession $session) : void;
+    public function persist(GameSession $session) : void;
     public function findActiveByUserId(int $userId) : ?GameSession;
 }

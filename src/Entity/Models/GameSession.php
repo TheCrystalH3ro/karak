@@ -43,6 +43,11 @@ class GameSession
         $this->createdAt = new \DateTimeImmutable();
     }
 
+    public function setId(int $id) : void
+    {
+        $this->id = $id;
+    }
+
     public function getId() : ?int
     {
         return $this->id;
@@ -86,6 +91,9 @@ class GameSession
         $this->heroRecords->add($heroRecord);
     }
 
+    /**
+     * @return Collection<HeroRecord>
+     */
     public function getHeroRecords() : Collection
     {
         return $this->heroRecords;

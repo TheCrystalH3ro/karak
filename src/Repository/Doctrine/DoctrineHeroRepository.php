@@ -26,6 +26,12 @@ class DoctrineHeroRepository extends ServiceEntityRepository implements HeroRepo
     }
 
     #[Override]
+    public function persist(HeroRecord $hero): void
+    {
+        $this->getEntityManager()->persist($hero);
+    }
+
+    #[Override]
     public function get(int $id): ?HeroRecord
     {
         return $this->find($id);

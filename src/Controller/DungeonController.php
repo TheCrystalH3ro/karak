@@ -14,6 +14,7 @@ use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Uid\Uuid;
 
 final class DungeonController
 {
@@ -34,6 +35,7 @@ final class DungeonController
         $direction = Direction::fromString($request->direction);
 
         $this->bus->dispatch(new MoveCommand(
+            commandId: Uuid::v4()->toRfc4122(),
             sessionId: $sessionId,
             userId: $userId,
             direction: $direction

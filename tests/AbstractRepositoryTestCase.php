@@ -30,7 +30,7 @@ abstract class AbstractRepositoryTestCase extends KernelTestCase
     protected UserRepositoryInterface $userRepository;
     protected GameSessionRepositoryInterface $gameSessionRepository;
 
-    protected function fakeGameSession(array $dungeonState = [], int $activeUserId = 1, GameState $status = GameState::Active) : GameSession
+    protected function fakeGameSession(array $dungeonState = [], int $activeUserId = 1, GameState $status = GameState::Active, ?GameSessionRepositoryInterface $gameSessionRepository = null) : GameSession
     {
         if (empty($dungeonState))
         {
@@ -48,22 +48,34 @@ abstract class AbstractRepositoryTestCase extends KernelTestCase
         }
 
         $gameSession = new GameSession($dungeonState, $activeUserId, $status);
-        $this->gameSessionRepository->save($gameSession);
+
+        if ($gameSessionRepository == null)
+            $gameSessionRepository = $this->gameSessionRepository;
+
+        $gameSessionRepository->save($gameSession);
         return $gameSession;
     }
 
-    protected function fakeUser(string $username = "username", string $password = "username") : User
+    protected function fakeUser(string $username = "username", string $password = "username", ?UserRepositoryInterface $userRepository = null) : User
     {
         $user = new User($username);
         $user->setPassword($password);
-        $this->userRepository->save($user);
+
+        if ($userRepository == null)
+            $userRepository = $this->userRepository;
+
+        $userRepository->save($user);
         return $user;
     }
 
-    protected function fakeHeroRecord(GameSession $gameSession, User $user, int $positionX = 0, int $positionY = 0, int $health = 5) : HeroRecord
+    protected function fakeHeroRecord(GameSession $gameSession, User $user, int $positionX = 0, int $positionY = 0, int $health = 5, ?HeroRepositoryInterface $heroRepository = null) : HeroRecord
     {
         $heroRecord = new HeroRecord($gameSession, $user, $positionX, $positionY, $health);
-        $this->heroRepository->save($heroRecord);
+
+        if ($heroRepository == null)
+            $heroRepository = $this->heroRepository;
+
+        $heroRepository->save($heroRecord);
         return $heroRecord;
     }
 

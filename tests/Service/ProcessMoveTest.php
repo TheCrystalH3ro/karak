@@ -8,6 +8,7 @@ use App\Enums\Direction;
 use App\Message\Command\MoveCommand;
 use App\Service\ProcessMoveService;
 use App\Tests\AbstractRepositoryTestCase;
+use Symfony\Component\Uid\Uuid;
 
 final class ProcessMoveTest extends AbstractRepositoryTestCase
 {
@@ -26,7 +27,7 @@ final class ProcessMoveTest extends AbstractRepositoryTestCase
 
         $service = self::getContainer()->get(ProcessMoveService::class);
 
-        $service->execute(new MoveCommand($gameSession->getId(), $userA->getId(), Direction::West));
+        $service->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $userA->getId(), Direction::West));
 
         $found = $this->gameSessionRepository->get($gameSession->getId());
 
@@ -49,7 +50,7 @@ final class ProcessMoveTest extends AbstractRepositoryTestCase
 
         $service = self::getContainer()->get(ProcessMoveService::class);
 
-        $service->execute(new MoveCommand($gameSession->getId(), $userB->getId(), Direction::West));
+        $service->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $userB->getId(), Direction::West));
 
         $found = $this->gameSessionRepository->get($gameSession->getId());
 
@@ -67,7 +68,7 @@ final class ProcessMoveTest extends AbstractRepositoryTestCase
 
         $service = self::getContainer()->get(ProcessMoveService::class);
 
-        $service->execute(new MoveCommand($gameSession->getId(), $user->getId(), Direction::East));
+        $service->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::East));
 
         $found = $this->gameSessionRepository->get($gameSession->getId());
 

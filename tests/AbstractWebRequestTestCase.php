@@ -7,10 +7,15 @@ namespace App\Tests;
 use App\Entity\Models\GameSession;
 use App\Entity\Models\HeroRecord;
 use App\Entity\Models\User;
+use App\Entity\Tiles\TunnelTile;
+use App\Enums\Direction;
 use App\Enums\GameState;
+use App\Records\DungeonRecord;
 use App\Repository\GameSessionRepositoryInterface;
 use App\Repository\HeroRepositoryInterface;
+use App\Repository\ProcessedCommandRepositoryInterface;
 use App\Repository\UserRepositoryInterface;
+use App\Serializer\DungeonSerializer;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
@@ -22,31 +27,64 @@ abstract class AbstractWebRequestTestCase extends WebTestCase
 {
     protected KernelBrowser $client;
 
-    private EntityManagerInterface $em;
+    protected EntityManagerInterface $em;
+
+    private ?DungeonSerializer $serializer = null;
 
     protected HeroRepositoryInterface $heroRepository;
     protected UserRepositoryInterface $userRepository;
     protected GameSessionRepositoryInterface $gameSessionRepository;
+    protected ProcessedCommandRepositoryInterface $commandRepository;
 
-    protected function fakeGameSession(array $dungeonState = [], int $activeUserId = 1, GameState $status = GameState::Active) : GameSession
+    protected function fakeGameSession(array $dungeonState = [], int $activeUserId = 1, GameState $status = GameState::Active, ?GameSessionRepositoryInterface $gameSessionRepository = null) : GameSession
     {
+        if (empty($dungeonState))
+        {
+            $tiles = [
+                "X0Y0" => new TunnelTile([
+                    Direction::North,
+                    Direction::South,
+                    Direction::West
+                ])
+            ];
+
+            $record = new DungeonRecord($tiles, []);
+
+            if ($this->serializer == null)
+                $this->serializer = self::getContainer()->get(DungeonSerializer::class);
+
+            $dungeonState = $this->serializer->serialize($record);
+        }
+
         $gameSession = new GameSession($dungeonState, $activeUserId, $status);
-        $this->gameSessionRepository->save($gameSession);
+
+        if ($gameSessionRepository == null)
+            $gameSessionRepository = $this->gameSessionRepository;
+
+        $gameSessionRepository->save($gameSession);
         return $gameSession;
     }
 
-    protected function fakeUser(string $username = "username", string $password = "password") : User
+    protected function fakeUser(string $username = "username", string $password = "username", ?UserRepositoryInterface $userRepository = null) : User
     {
         $user = new User($username);
         $user->setPassword($password);
-        $this->userRepository->save($user);
+
+        if ($userRepository == null)
+            $userRepository = $this->userRepository;
+
+        $userRepository->save($user);
         return $user;
     }
 
-    protected function fakeHeroRecord(GameSession $gameSession, User $user, int $positionX = 0, int $positionY = 0, int $health = 5) : HeroRecord
+    protected function fakeHeroRecord(GameSession $gameSession, User $user, int $positionX = 0, int $positionY = 0, int $health = 5, ?HeroRepositoryInterface $heroRepository = null) : HeroRecord
     {
         $heroRecord = new HeroRecord($gameSession, $user, $positionX, $positionY, $health);
-        $this->heroRepository->save($heroRecord);
+
+        if ($heroRepository == null)
+            $heroRepository = $this->heroRepository;
+
+        $heroRepository->save($heroRecord);
         return $heroRecord;
     }
 
@@ -75,13 +113,16 @@ abstract class AbstractWebRequestTestCase extends WebTestCase
 
         $this->em = self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
 
+        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
+
+        $schemaTool = new SchemaTool($this->em);
+        $schemaTool->dropSchema($metadata);
+        $schemaTool->createSchema($metadata);
+
         $this->heroRepository = self::getContainer()->get(HeroRepositoryInterface::class);
         $this->userRepository = self::getContainer()->get(UserRepositoryInterface::class);
         $this->gameSessionRepository = self::getContainer()->get(GameSessionRepositoryInterface::class);
-
-        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
-        $schemaTool = new SchemaTool($this->em);
-        $schemaTool->createSchema($metadata);
+        $this->commandRepository = self::getContainer()->get(ProcessedCommandRepositoryInterface::class);
     }
 
     #[Override]

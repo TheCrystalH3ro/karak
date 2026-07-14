@@ -32,6 +32,12 @@ class DoctrineUserRepository extends ServiceEntityRepository implements UserRepo
     }
 
     #[Override]
+    public function persist(User $user): void
+    {
+        $this->getEntityManager()->persist($user);
+    }
+
+    #[Override]
     public function findByUsername(string $username): ?User
     {
         return $this->findOneBy(["username" => $username]);

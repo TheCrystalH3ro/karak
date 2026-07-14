@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Models\ProcessedCommand;
 use App\Exceptions\InvalidMovementException;
 use App\Factory\DungeonServiceFactory;
 use App\Message\Command\MoveCommand;
+use App\Persistence\UnitOfWorkInterface;
 use App\Repository\GameSessionRepositoryInterface;
 use App\Repository\HeroRepositoryInterface;
+use App\Repository\ProcessedCommandRepositoryInterface;
 use App\Serializer\DungeonSerializer;
 
 final class ProcessMoveService
 {
     public function __construct(
+        private readonly UnitOfWorkInterface $unitOfWork,
+        private readonly ProcessedCommandRepositoryInterface $commandRepository,
         private readonly GameSessionRepositoryInterface $gameSessionRepository,
         private readonly HeroRepositoryInterface $heroRepository,
         private readonly DungeonServiceFactory $dungeonServiceFactory,
@@ -23,6 +28,9 @@ final class ProcessMoveService
 
     public function execute(MoveCommand $command) : void
     {
+        if ($this->commandRepository->get($command->commandId) !== null)
+            return;
+
         $gameSession = $this->gameSessionRepository->get($command->sessionId);
 
         if ($gameSession === null)
@@ -55,7 +63,10 @@ final class ProcessMoveService
 
         $gameSession->updateDungeonState($dungeonState);
 
-        $this->gameSessionRepository->save($gameSession);
-        $this->heroRepository->save($heroRecord);
+        $this->gameSessionRepository->persist($gameSession);
+        $this->heroRepository->persist($heroRecord);
+        $this->commandRepository->persist(new ProcessedCommand($command->commandId));
+
+        $this->unitOfWork->commit();
     }
 }

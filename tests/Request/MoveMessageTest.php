@@ -11,6 +11,7 @@ use App\MessageHandler\MoveMessageHandler;
 use App\Tests\AbstractWebRequestTestCase;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\SharedLockInterface;
+use Symfony\Component\Uid\Uuid;
 
 final class MoveMessageTest extends AbstractWebRequestTestCase
 {
@@ -95,7 +96,7 @@ final class MoveMessageTest extends AbstractWebRequestTestCase
             $this->expectException(LockAcquisitionException::class);
 
             $handler = self::getContainer()->get(MoveMessageHandler::class);
-            $handler(new MoveCommand($sessionId, 0, Direction::North));
+            $handler(new MoveCommand(Uuid::v4()->toRfc4122(), $sessionId, 0, Direction::North));
         } finally {
             $lock->release();
         }
@@ -106,7 +107,7 @@ final class MoveMessageTest extends AbstractWebRequestTestCase
         $sessionId = 13;
 
         $handler = self::getContainer()->get(MoveMessageHandler::class);
-        $handler(new MoveCommand($sessionId, 0, Direction::North));
+        $handler(new MoveCommand(Uuid::v4()->toRfc4122(), $sessionId, 0, Direction::North));
 
         $lockFactory = self::getContainer()->get(LockFactory::class);
         $lock = $this->createLock($lockFactory, $sessionId);
