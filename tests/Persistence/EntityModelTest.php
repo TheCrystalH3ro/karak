@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Tests;
+namespace App\Tests\Persistence;
 
 use App\Common\Position;
 use App\Entity\Hero;

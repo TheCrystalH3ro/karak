@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Tests;
+namespace App\Tests\Repository;
 
 use App\Enums\GameState;
+use App\Tests\AbstractRepositoryTestCase;
 
 final class DoctrineGameSessionRepositoryTest extends AbstractRepositoryTestCase
 {

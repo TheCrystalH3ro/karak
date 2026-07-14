@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Tests;
+namespace App\Tests\Service;
 
 use App\Enums\Direction;
 use App\Message\Command\MoveCommand;
 use App\Service\ProcessMoveService;
+use App\Tests\AbstractRepositoryTestCase;
 
 final class ProcessMoveTest extends AbstractRepositoryTestCase
 {

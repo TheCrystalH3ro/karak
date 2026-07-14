@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-namespace App\Tests;
+namespace App\Tests\Request;
 
 use App\Enums\Direction;
 use App\Exceptions\LockAcquisitionException;
 use App\Message\Command\MoveCommand;
 use App\MessageHandler\MoveMessageHandler;
+use App\Tests\AbstractWebRequestTestCase;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\SharedLockInterface;
 
