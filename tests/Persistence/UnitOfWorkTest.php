@@ -18,6 +18,7 @@ use App\Repository\Fake\FakeUserRepository;
 use App\Serializer\DungeonSerializer;
 use App\Service\ProcessMoveService;
 use App\Tests\AbstractRepositoryTestCase;
+use Symfony\Component\Messenger\MessageBus;
 
 final class UnitOfWorkTest extends AbstractRepositoryTestCase
 {
@@ -33,7 +34,7 @@ final class UnitOfWorkTest extends AbstractRepositoryTestCase
         $dungeonSerializer = new DungeonSerializer();
         $dungeonServiceFactory = new DungeonServiceFactory($dungeonSerializer, new FakeTileBag(), new FakeTokenBag(), new FakeDice());
 
-        $service = new ProcessMoveService($unitOfWork, $commandRepository, $sessionRepository, $heroRepository, $dungeonServiceFactory, $dungeonSerializer);
+        $service = new ProcessMoveService(new MessageBus(), $unitOfWork, $commandRepository, $sessionRepository, $heroRepository, $dungeonServiceFactory, $dungeonSerializer);
 
         $user = $this->fakeUser(userRepository: $userRepository);
         $session = $this->fakeGameSession(activeUserId: $user->getId(), gameSessionRepository: $sessionRepository);
@@ -60,7 +61,7 @@ final class UnitOfWorkTest extends AbstractRepositoryTestCase
         $dungeonSerializer = new DungeonSerializer();
         $dungeonServiceFactory = new DungeonServiceFactory($dungeonSerializer, new FakeTileBag(), new FakeTokenBag(), new FakeDice());
 
-        $service = new ProcessMoveService($unitOfWork, $commandRepository, $sessionRepository, $heroRepository, $dungeonServiceFactory, $dungeonSerializer);
+        $service = new ProcessMoveService(new MessageBus(), $unitOfWork, $commandRepository, $sessionRepository, $heroRepository, $dungeonServiceFactory, $dungeonSerializer);
 
         $session = $this->fakeGameSession(gameSessionRepository: $sessionRepository);
         $user = $this->fakeUser(userRepository: $userRepository);

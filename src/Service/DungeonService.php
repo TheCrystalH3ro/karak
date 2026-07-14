@@ -9,8 +9,10 @@ use App\Entity\Hero;
 use App\Entity\Tokens\MonsterToken;
 use App\Enums\CombatResult;
 use App\Enums\Direction;
+use App\Events\PlayerMovedEvent;
 use App\Exceptions\InvalidMovementException;
 use App\Exceptions\InvalidPlacementException;
+use App\Game\ActionResults\MoveResult;
 use App\Game\TileBag;
 use App\Manager\DungeonManager;
 use App\Records\DungeonRecord;
@@ -25,7 +27,7 @@ class DungeonService
     )
     {}
 
-    public function movePlayer(Hero $player, Direction $direction)
+    public function movePlayer(Hero $player, Direction $direction) : ?MoveResult
     {
         $currentPosition = $player->getPosition();
 
@@ -38,11 +40,15 @@ class DungeonService
 
         $newTile = null;
 
+        $moveResult = new MoveResult($currentPosition, $targetPosition);
+
         if (!$this->dungeonManager->containsTile($targetPosition))
         {
             try {
                 $newTile = $this->tileBag->draw($direction->opposite());
                 $this->dungeonManager->placeTile($currentPosition, $direction, $newTile);
+
+                $moveResult->tilePlaced = $newTile;
             } catch (InvalidPlacementException $e) {
                 $this->tileBag->return($newTile);
                 throw new InvalidMovementException();
@@ -59,17 +65,22 @@ class DungeonService
         $token = $this->dungeonManager->getTokenAt($targetPosition);
 
         if ($token == null)
-            return;
+            return $moveResult;
+
+        if ($moveResult->tilePlaced !== null)
+            $moveResult->tokenPlaced = $token;
 
         $signal = $token->onTokenCollision();
 
         if ($signal == null)
-            return;
+            return $moveResult;
 
         if ($signal instanceof MonsterCombatSignal)
         {
             $this->monsterEncounter($player, $signal->getMonster(), $targetPosition, $currentPosition);
         }
+
+        return $moveResult;
     }
 
     public function monsterEncounter(Hero $player, MonsterToken $monster, Position $encounterPosition, Position $retreatPosition)
