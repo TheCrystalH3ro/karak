@@ -28,14 +28,4 @@ class DoctrineProcessedCommandRepository extends ServiceEntityRepository impleme
     {
         $this->getEntityManager()->persist($command);
     }
-
-    #[Override]
-    public function getMostRecent(int $limit): array
-    {
-        return $this->createQueryBuilder('c')
-                ->orderBy("c.processedAt")
-                ->setMaxResults($limit)
-                ->getQuery()
-                ->getResult();
-    }
 }

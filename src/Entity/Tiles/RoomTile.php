@@ -18,10 +18,16 @@ readonly class RoomTile extends DungeonTile
     }
 
     #[Override]
+    public function getTypeName(): string
+    {
+        return "room";
+    }
+
+    #[Override]
     public function serialize(): array
     {
         return [
-            "type" => "room",
+            "type" => $this->getTypeName(),
             "exits" => $this->serializeExits()
         ];
     }

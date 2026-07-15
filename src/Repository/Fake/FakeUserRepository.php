@@ -15,7 +15,7 @@ final class FakeUserRepository implements UserRepositoryInterface
      */
     private array $users = [];
 
-    private int $lastInsertId =  0;
+    private int $lastInsertId =  1;
 
     #[Override]
     public function get(int $id): ?User

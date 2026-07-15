@@ -10,9 +10,4 @@ interface ProcessedCommandRepositoryInterface
 {
     public function get(string $commandId) : ?ProcessedCommand;
     public function persist(ProcessedCommand $command) : void;
-
-    /**
-     * @return array<ProcessedCommand>
-     */
-    public function getMostRecent(int $limit) : array;
 }

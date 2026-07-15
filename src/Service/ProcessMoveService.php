@@ -72,8 +72,7 @@ final class ProcessMoveService
 
         $this->unitOfWork->commit();
 
-        if ($moveResult != null)
-            $this->bus->dispatch(new PlayerMovedEvent(
+        $this->bus->dispatch(new PlayerMovedEvent(
                 userId: $command->userId,
                 sessionId: $command->sessionId,
                 from: $moveResult->from,

@@ -17,10 +17,16 @@ readonly class TunnelTile extends DungeonTile
     }
 
     #[Override]
+    public function getTypeName(): string
+    {
+        return "tunnel";
+    }
+
+    #[Override]
     public function serialize(): array
     {
         return [
-            "type" => "tunnel",
+            "type" => $this->getTypeName(),
             "exits" => $this->serializeExits()
         ];
     }

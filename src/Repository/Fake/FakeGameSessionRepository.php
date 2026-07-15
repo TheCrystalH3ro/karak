@@ -16,7 +16,7 @@ final class FakeGameSessionRepository implements GameSessionRepositoryInterface
      */
     private array $sessions = [];
 
-    private int $lastInsertId = 0;
+    private int $lastInsertId = 1;
 
     #[Override]
     public function get(int $id): ?GameSession

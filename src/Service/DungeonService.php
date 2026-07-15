@@ -27,7 +27,7 @@ class DungeonService
     )
     {}
 
-    public function movePlayer(Hero $player, Direction $direction) : ?MoveResult
+    public function movePlayer(Hero $player, Direction $direction) : MoveResult
     {
         $currentPosition = $player->getPosition();
 

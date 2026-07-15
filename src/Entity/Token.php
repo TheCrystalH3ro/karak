@@ -6,8 +6,7 @@ namespace App\Entity;
 
 use App\Signals\TokenActionSignal;
 
-interface Token
+interface Token extends SerializableEntity
 {
     public function onTokenCollision() : ?TokenActionSignal;
-    public function serialize(): array;
 }

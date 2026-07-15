@@ -28,10 +28,16 @@ readonly class MonsterToken implements Token
     }
 
     #[Override]
+    public function getTypeName(): string
+    {
+        return "monster";
+    }
+
+    #[Override]
     public function serialize(): array
     {
         return [
-            "type" => "monster",
+            "type" => $this->getTypeName(),
             "strength" => $this->strength
         ];
     }

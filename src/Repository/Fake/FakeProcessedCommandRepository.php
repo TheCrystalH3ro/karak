@@ -29,23 +29,4 @@ final class FakeProcessedCommandRepository implements ProcessedCommandRepository
     {
         $this->commands[$command->getCommandId()] = $command;
     }
-
-    #[Override]
-    public function getMostRecent(int $limit): array
-    {
-        $results = [];
-
-        $commands = $this->commands;
-        usort($commands, fn ($a, $b) => $b->getProcessedAt() <=> $a->getProcessedAt());
-
-        for ($i = 0; $i < count($commands); $i++)
-        {
-            if ($i >= $limit)
-                break;
-
-            $results[] = $commands[$i];
-        }
-
-        return $results;
-    }
 }

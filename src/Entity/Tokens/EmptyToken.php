@@ -17,10 +17,16 @@ readonly class EmptyToken implements Token
     }
 
     #[Override]
+    public function getTypeName(): string
+    {
+        return "empty";
+    }
+
+    #[Override]
     public function serialize(): array
     {
         return [
-            "type" => "empty"
+            "type" => $this->getTypeName()
         ];
     }
 }

@@ -25,6 +25,10 @@ final class LogPlayerMovedListener
     public function __invoke(PlayerMovedEvent $event)
     {
         $user = $this->userRepository->get($event->userId);
+
+        if ($user === null)
+            return;
+
         $this->log($event->sessionId, $user, $event->from, $event->to, $event->tilePlaced, $event->tokenPlaced);
     }
 
@@ -34,10 +38,10 @@ final class LogPlayerMovedListener
 
         if ($tilePlaced != null)
         {
-            $additionalInfo = " Počas ťahu objavil dlaždicu typu : " . $tilePlaced->serialize()['type'];
+            $additionalInfo = " Počas ťahu objavil dlaždicu typu : " . $tilePlaced->getTypeName();
 
             if ($tokenPlaced != null)
-                $additionalInfo .= " a token typu : " . $tokenPlaced->serialize()['type'];
+                $additionalInfo .= " a token typu : " . $tokenPlaced->getTypeName();
         }
 
         $this->logger->info(sprintf(

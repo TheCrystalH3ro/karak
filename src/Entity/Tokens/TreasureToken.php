@@ -27,10 +27,16 @@ readonly class TreasureToken implements Token
     }
 
     #[Override]
+    public function getTypeName(): string
+    {
+        return "treasure";
+    }
+
+    #[Override]
     public function serialize(): array
     {
         return [
-            "type" => "treasure",
+            "type" => $this->getTypeName(),
             "value" => $this->value
         ];
     }

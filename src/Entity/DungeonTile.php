@@ -7,7 +7,7 @@ namespace App\Entity;
 use App\Enums\Direction;
 use App\Signals\TileActionSignal;
 
-readonly abstract class DungeonTile
+readonly abstract class DungeonTile implements SerializableEntity
 {
     /**
     * @param list<Direction> $exits
@@ -28,6 +28,4 @@ readonly abstract class DungeonTile
     {
         return array_map(fn(Direction $d) => $d->toString(), $this->exits);
     }
-
-    public abstract function serialize(): array;
 }

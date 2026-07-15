@@ -15,7 +15,7 @@ final class FakeHeroRepository implements HeroRepositoryInterface
      */
     private array $heroes = [];
 
-    private int $lastInsertId = 0;
+    private int $lastInsertId = 1;
 
     #[Override]
     public function get(int $id): ?HeroRecord
