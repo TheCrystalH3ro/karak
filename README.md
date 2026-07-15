@@ -20,11 +20,13 @@ The codebase is still evolving, but it already shows a clear separation between 
 The current implementation includes:
 
 - authentication and registration flows through `AuthController` and `AuthService`
+- JWT-based authentication
 - dungeon/game flow handling through `DungeonController` and `DungeonService`
 - movement processing via `MoveRequest`, `MoveCommand`, `MoveMessageHandler`, and `ProcessMoveService`
 - combat resolution through `CombatResolver`
 - persistence with Doctrine repositories and a unit-of-work abstraction
 - event dispatching and listeners for game-related actions
+- Mercure integration hooks for live-subscription-style flows
 - PHPUnit-based tests across services, repositories, requests, and serializers
 
 ## Technology stack
@@ -36,6 +38,7 @@ The project is built with the following technologies:
 - Doctrine ORM
 - Doctrine Migrations
 - Messenger component with AMQP support
+- Mercure Bundle
 - Lexik JWT Authentication Bundle
 - Symfony Validator, Serializer, UID, Lock, and Property Access
 - PHPUnit for automated testing
@@ -105,6 +108,7 @@ The project already includes message-driven processing for movement-related work
 
 - `MoveCommand`
 - `MoveMessageHandler`
+- `PlayerMovedEvent`
 
 ### Persistence
 

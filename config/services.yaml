@@ -26,3 +26,4 @@ services:
     App\Repository\GameSessionRepositoryInterface: '@App\Repository\Doctrine\DoctrineGameSessionRepository'
     App\Repository\UserRepositoryInterface: '@App\Repository\Doctrine\DoctrineUserRepository'
     App\Repository\ProcessedCommandRepositoryInterface: '@App\Repository\Doctrine\DoctrineProcessedCommandRepository'
+    Symfony\Component\Mercure\Jwt\TokenFactoryInterface: '@mercure.hub.default.jwt.factory'
