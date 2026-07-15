@@ -22,4 +22,4 @@
 ###< lexik/jwt-authentication-bundle ###
 
 ### Docker
-./compose.override.yaml
+/compose.override.yaml
