@@ -63,7 +63,31 @@ final class EntityModelTest extends TestCase
 
         self::assertEquals($userA->getId(), $session->getActiveUserId());
 
-        $session->advanceTurn();
+        $session->endTurnNow();
+
+        self::assertEquals($userB->getId(), $session->getActiveUserId());
+    }
+
+    public function testTurnEndsWhenAllMovesUsed()
+    {
+        $userA = $this->fakeUser();
+        $userA->setId(14);
+
+        $userB = $this->fakeUser();
+        $userB->setId(27);
+
+        $session = $this->fakeGameSession($userA->getId());
+
+        $this->fakeHeroRecord($session, $userA);
+        $this->fakeHeroRecord($session, $userB);
+
+        $moveCount = 4;
+
+        for($i = 0; $i < $moveCount; $i++)
+        {
+            self::assertEquals($userA->getId(), $session->getActiveUserId());
+            $session->consumeMove();
+        }
 
         self::assertEquals($userB->getId(), $session->getActiveUserId());
     }

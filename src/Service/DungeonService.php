@@ -9,7 +9,6 @@ use App\Entity\Hero;
 use App\Entity\Tokens\MonsterToken;
 use App\Enums\CombatResult;
 use App\Enums\Direction;
-use App\Events\PlayerMovedEvent;
 use App\Exceptions\InvalidMovementException;
 use App\Exceptions\InvalidPlacementException;
 use App\Game\ActionResults\MoveResult;
@@ -78,6 +77,7 @@ class DungeonService
         if ($signal instanceof MonsterCombatSignal)
         {
             $this->monsterEncounter($player, $signal->getMonster(), $targetPosition, $currentPosition);
+            $moveResult->endsTurn = true;
         }
 
         return $moveResult;

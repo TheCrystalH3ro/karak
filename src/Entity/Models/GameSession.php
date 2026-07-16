@@ -14,6 +14,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'game_sessions')]
 class GameSession
 {
+    private const MAX_MOVES_PER_TURN = 4;
+
     #[ORM\Id]
     #[ORM\GeneratedValue()]
     #[ORM\Column()]
@@ -24,6 +26,9 @@ class GameSession
 
     #[ORM\Column()]
     private int $activeUserId;
+
+    #[ORM\Column()]
+    private int $movesRemaining;
 
     #[ORM\OneToMany(mappedBy: 'gameSession', targetEntity: HeroRecord::class, cascade: ['persist'])]
     private Collection $heroRecords;
@@ -38,6 +43,7 @@ class GameSession
     {
         $this->dungeonState = $dungeonState;
         $this->activeUserId = $activeUserId;
+        $this->movesRemaining = self::MAX_MOVES_PER_TURN;
         $this->status = $status;
         $this->heroRecords = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
@@ -68,6 +74,11 @@ class GameSession
         return $this->activeUserId;
     }
 
+    public function getMovesRemaining() : int
+    {
+        return $this->movesRemaining;
+    }
+
     public function nextUserId(int $userId) : int
     {
         $userIds = array_map(fn (HeroRecord $h) => $h->getUser()->getId(), $this->heroRecords->toArray());
@@ -81,9 +92,23 @@ class GameSession
         return $userIds[($currentIndex + 1) % count($userIds)];
     }
 
-    public function advanceTurn() : void
+    public function consumeMove() : void
+    {
+        $this->movesRemaining--;
+
+        if ($this->movesRemaining <= 0)
+            $this->advanceTurn();
+    }
+
+    public function endTurnNow() : void
+    {
+        $this->advanceTurn();
+    }
+
+    private function advanceTurn() : void
     {
         $this->activeUserId = $this->nextUserId($this->activeUserId);
+        $this->movesRemaining = self::MAX_MOVES_PER_TURN;
     }
 
     public function addHeroRecord(HeroRecord $heroRecord): void

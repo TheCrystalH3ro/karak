@@ -59,7 +59,11 @@ final class ProcessMoveService
 
         $heroRecord->updateFromHero($hero);
 
-        $gameSession->advanceTurn();
+        if ($moveResult->endsTurn) {
+            $gameSession->endTurnNow();
+        } else {
+            $gameSession->consumeMove();
+        }
 
         $updatedRecord = $dungeonService->createDungeonRecord();
         $dungeonState = $this->serializer->serialize($updatedRecord);

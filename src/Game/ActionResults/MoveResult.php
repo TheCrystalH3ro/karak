@@ -14,7 +14,8 @@ class MoveResult
         public Position $from,
         public Position $to,
         public ?DungeonTile $tilePlaced = null,
-        public ?Token $tokenPlaced = null
+        public ?Token $tokenPlaced = null,
+        public bool $endsTurn = false
     ) {
     }
 }

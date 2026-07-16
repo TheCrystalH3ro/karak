@@ -147,4 +147,15 @@ final class CombatTest extends TestCase
 
         self::assertEquals(0, $dice->getRollCount());
     }
+
+    public function testCombatEndsTurn()
+    {
+        $dungeonService = DungeonFactory::createDungeonService();
+
+        $hero = new Hero(new Position(0, 0), 5);
+
+        $moveResult = $dungeonService->movePlayer($hero, Direction::West);
+
+        self::assertTrue($moveResult->endsTurn);
+    }
 }
