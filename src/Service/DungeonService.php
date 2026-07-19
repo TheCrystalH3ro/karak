@@ -11,7 +11,10 @@ use App\Enums\CombatResult;
 use App\Enums\Direction;
 use App\Exceptions\InvalidMovementException;
 use App\Exceptions\InvalidPlacementException;
+use App\Exceptions\InvalidTokenException;
+use App\Game\ActionResults\AttackResult;
 use App\Game\ActionResults\MoveResult;
+use App\Game\CombatRollResult;
 use App\Game\TileBag;
 use App\Manager\DungeonManager;
 use App\Records\DungeonRecord;
@@ -76,18 +79,34 @@ class DungeonService
 
         if ($signal instanceof MonsterCombatSignal)
         {
-            $this->monsterEncounter($player, $signal->getMonster(), $targetPosition, $currentPosition);
-            $moveResult->endsTurn = true;
+            $moveResult->startedCombat = true;
         }
 
         return $moveResult;
     }
 
-    public function monsterEncounter(Hero $player, MonsterToken $monster, Position $encounterPosition, Position $retreatPosition)
+    public function playerAttack(Hero $player, Position $retreatPosition) : AttackResult
     {
-        $result = $this->combatResolver->resolveCombat($monster);
+        $token = $this->dungeonManager->getTokenAt($player->getPosition());
 
-        switch ($result)
+        if ($token === null || !$token instanceof MonsterToken)
+            throw new InvalidTokenException();
+
+        $rollResult = $this->monsterEncounter($player, $token, $player->getPosition(), $retreatPosition);
+
+        $attackResult = new AttackResult($rollResult->result, $rollResult->rolls);
+
+        if ($rollResult->result !== CombatResult::VICTORY)
+            $attackResult->newPosition = $player->getPosition();
+
+        return $attackResult;
+    }
+
+    public function monsterEncounter(Hero $player, MonsterToken $monster, Position $encounterPosition, Position $retreatPosition) : CombatRollResult
+    {
+        $rollResult = $this->combatResolver->resolveCombat($monster);
+
+        switch ($rollResult->result)
         {
             case CombatResult::VICTORY:
                 $this->dungeonManager->destroyTokenAt($encounterPosition);
@@ -101,6 +120,8 @@ class DungeonService
                 $player->setPosition($retreatPosition);
                 break;
         }
+
+        return $rollResult;
     }
 
     public function createDungeonRecord() : DungeonRecord

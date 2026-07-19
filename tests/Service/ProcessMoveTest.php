@@ -16,7 +16,7 @@ use Symfony\Component\Uid\Uuid;
 
 final class ProcessMoveTest extends AbstractRepositoryTestCase
 {
-    public function testEventDispatched() : void
+    public function testMovementEventDispatched() : void
     {
         $user = $this->fakeUser();
         $gameSession = $this->fakeGameSession(activeUserId: $user->getId());
@@ -62,27 +62,24 @@ final class ProcessMoveTest extends AbstractRepositoryTestCase
         self::assertCount(0, $messages);
     }
 
-    public function testAdvancesActiveUser() : void
+    public function testMoveConsumed() : void
     {
-        $userA = $this->fakeUser("John");
-        $this->fakeUser("Pete");
-        $userB = $this->fakeUser("Bob");
+        $user = $this->fakeUser("John");
 
-        $gameSession = $this->fakeGameSession([], $userA->getId());
+        $gameSession = $this->fakeGameSessionWithSafeMove($user->getId());
 
-        $heroRecordA = $this->fakeHeroRecord($gameSession, $userA);
-        $heroRecordB = $this->fakeHeroRecord($gameSession, $userB);
+        $this->fakeHeroRecord($gameSession, $user);
 
         $oldState = $gameSession->getDungeonState();
 
         $service = self::getContainer()->get(ProcessMoveService::class);
 
-        $service->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $userA->getId(), Direction::West));
+        $service->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
 
         $found = $this->gameSessionRepository->get($gameSession->getId());
 
-        self::assertEquals($userB->getId(), $found->getActiveUserId());
-        self::assertNotEquals($oldState, $found->getDungeonState());
+        self::assertEquals(3, $found->getMovesRemaining());
+        self::assertNotTrue($found->isInCombat());
     }
 
     public function testNotUsersTurn() : void

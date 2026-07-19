@@ -61,4 +61,9 @@ readonly class Position
 
         return new self((int) $matches[1], (int) $matches[2]);
     }
+
+    public function toArray(): array
+    {
+        return ["x" => $this->x, "y" => $this->y];
+    }
 }

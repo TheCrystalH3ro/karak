@@ -27,9 +27,9 @@ final class CombatTest extends TestCase
 
         $monster = new MonsterToken(5);
 
-        $result = $combatResolver->resolveCombat($monster);
+        $combatResult = $combatResolver->resolveCombat($monster);
 
-        self::assertEquals(CombatResult::VICTORY, $result);
+        self::assertEquals(CombatResult::VICTORY, $combatResult->result);
     }
 
     public function testCombatLose()
@@ -39,9 +39,9 @@ final class CombatTest extends TestCase
 
         $monster = new MonsterToken(20);
 
-        $result = $combatResolver->resolveCombat($monster);
+        $combatResult = $combatResolver->resolveCombat($monster);
 
-        self::assertEquals(CombatResult::DEFEAT, $result);
+        self::assertEquals(CombatResult::DEFEAT, $combatResult->result);
     }
 
     public function testCombatDraw()
@@ -51,9 +51,9 @@ final class CombatTest extends TestCase
 
         $monster = new MonsterToken(12);
 
-        $result = $combatResolver->resolveCombat($monster);
+        $combatResult = $combatResolver->resolveCombat($monster);
 
-        self::assertEquals(CombatResult::DRAW, $result);
+        self::assertEquals(CombatResult::DRAW, $combatResult->result);
     }
 
     public function testHealthLostOnDefeat()
@@ -75,7 +75,8 @@ final class CombatTest extends TestCase
 
         $hero = new Hero(new Position(0, 0), 5);
 
-        $dungeonService->movePlayer($hero, Direction::West);
+        $moveResult = $dungeonService->movePlayer($hero, Direction::West);
+        $dungeonService->playerAttack($hero, $moveResult->from);
 
         self::assertEquals(new Position(-1, 0), $hero->getPosition());
     }
@@ -89,7 +90,8 @@ final class CombatTest extends TestCase
 
         $hero = new Hero(new Position(0, 0), 5);
 
-        $dungeonService->movePlayer($hero, Direction::West);
+        $moveResult = $dungeonService->movePlayer($hero, Direction::West);
+        $dungeonService->playerAttack($hero, $moveResult->from);
 
         self::assertEquals(new Position(0, 0), $hero->getPosition());
     }
@@ -122,7 +124,7 @@ final class CombatTest extends TestCase
         self::assertEquals(2, $dice->getRollCount());
     }
 
-    public function testTreasureEncounterWontRollDice()
+    public function testTreasureEncounterWontStartCombat()
     {
         $dungeonManager = DungeonFactory::createDungeonManager();
 
@@ -143,12 +145,12 @@ final class CombatTest extends TestCase
 
         $player = new Hero(new Position(0, 0), 5);
 
-        $dungeonService->movePlayer($player, Direction::West);
+        $moveResult = $dungeonService->movePlayer($player, Direction::West);
 
-        self::assertEquals(0, $dice->getRollCount());
+        self::assertFalse($moveResult->startedCombat);
     }
 
-    public function testCombatEndsTurn()
+    public function testMoveToMonsterTokenStartsCombat()
     {
         $dungeonService = DungeonFactory::createDungeonService();
 
@@ -156,6 +158,6 @@ final class CombatTest extends TestCase
 
         $moveResult = $dungeonService->movePlayer($hero, Direction::West);
 
-        self::assertTrue($moveResult->endsTurn);
+        self::assertTrue($moveResult->startedCombat);
     }
 }

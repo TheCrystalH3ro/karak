@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Entity\Models\User;
 use App\Enums\Direction;
 use App\Mercure\GameSessionTopicResolver;
+use App\Message\Command\AttackCommand;
 use App\Message\Command\MoveCommand;
 use App\Repository\HeroRepositoryInterface;
 use App\Requests\MoveRequest;
@@ -29,6 +30,20 @@ final class DungeonController
     ) {
     }
 
+    #[Route('/api/{sessionId}/subscribe', methods: ['GET'])]
+    public function subscribe(int $sessionId, #[CurrentUser()] User $user) : Response
+    {
+        $userId = $user->getId();
+
+        if ($this->heroRepository->findByGameSessionAndUser($sessionId, $userId) == null)
+            return new JsonResponse(['errors' => ['sessionId' => 'User not found in requested session']], JsonResponse::HTTP_NOT_FOUND);
+
+        $topic = $this->topicResolver->resolve($sessionId);
+        $token = $this->tokenFactory->create(subscribe: [$topic]);
+
+        return new JsonResponse(['status' => 'ok', 'token' => $token]);
+    }
+
     #[Route('/api/{sessionId}/move', methods: ['POST'])]
     public function move(#[MapRequestPayload()] MoveRequest $request, int $sessionId, #[CurrentUser()] User $user) : JsonResponse
     {
@@ -49,17 +64,20 @@ final class DungeonController
         return new JsonResponse(['status' => 'accepted'], JsonResponse::HTTP_ACCEPTED);
     }
 
-    #[Route('/api/{sessionId}/subscribe', methods: ['GET'])]
-    public function subscribe(int $sessionId, #[CurrentUser()] User $user) : Response
+    #[Route('/api/{sessionId}/attack', methods: ['POST'])]
+    public function attack(int $sessionId, #[CurrentUser()] User $user) : JsonResponse
     {
         $userId = $user->getId();
 
         if ($this->heroRepository->findByGameSessionAndUser($sessionId, $userId) == null)
             return new JsonResponse(['errors' => ['sessionId' => 'User not found in requested session']], JsonResponse::HTTP_NOT_FOUND);
 
-        $topic = $this->topicResolver->resolve($sessionId);
-        $token = $this->tokenFactory->create(subscribe: [$topic]);
+        $this->bus->dispatch(new AttackCommand(
+            commandId: Uuid::v4()->toRfc4122(),
+            sessionId: $sessionId,
+            userId: $userId
+        ));
 
-        return new JsonResponse(['status' => 'ok', 'token' => $token]);
+        return new JsonResponse(['status' => 'accepted'], JsonResponse::HTTP_ACCEPTED);
     }
 }

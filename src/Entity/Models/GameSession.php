@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity\Models;
 
+use App\Common\Position;
 use App\Enums\GameState;
 use App\Repository\Doctrine\DoctrineGameSessionRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -30,6 +31,15 @@ class GameSession
     #[ORM\Column()]
     private int $movesRemaining;
 
+    #[ORM\Column()]
+    private bool $inCombat;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $retreatPositionX = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?int $retreatPositionY = null;
+
     #[ORM\OneToMany(mappedBy: 'gameSession', targetEntity: HeroRecord::class, cascade: ['persist'])]
     private Collection $heroRecords;
 
@@ -44,6 +54,7 @@ class GameSession
         $this->dungeonState = $dungeonState;
         $this->activeUserId = $activeUserId;
         $this->movesRemaining = self::MAX_MOVES_PER_TURN;
+        $this->inCombat = false;
         $this->status = $status;
         $this->heroRecords = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
@@ -96,8 +107,35 @@ class GameSession
     {
         $this->movesRemaining--;
 
-        if ($this->movesRemaining <= 0)
+        if ($this->movesRemaining <= 0 && !$this->inCombat)
             $this->advanceTurn();
+    }
+
+    public function enterCombat(Position $retreatPosition) : void
+    {
+        $this->inCombat = true;
+        $this->retreatPositionX = $retreatPosition->getX();
+        $this->retreatPositionY = $retreatPosition->getY();
+    }
+
+    public function exitCombat() : void
+    {
+        $this->inCombat = false;
+        $this->retreatPositionX = null;
+        $this->retreatPositionY = null;
+    }
+
+    public function isInCombat() : bool
+    {
+        return $this->inCombat;
+    }
+
+    public function getRetreatPosition() : ?Position
+    {
+        if ($this->retreatPositionX === null || $this->retreatPositionY === null)
+            return null;
+
+        return new Position($this->retreatPositionX, $this->retreatPositionY);
     }
 
     public function endTurnNow() : void
@@ -107,6 +145,9 @@ class GameSession
 
     private function advanceTurn() : void
     {
+        if ($this->inCombat)
+            $this->exitCombat();
+
         $this->activeUserId = $this->nextUserId($this->activeUserId);
         $this->movesRemaining = self::MAX_MOVES_PER_TURN;
     }

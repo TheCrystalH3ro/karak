@@ -6,13 +6,14 @@ namespace App\Message\Command;
 
 use App\Enums\Direction;
 
-readonly final class MoveCommand
+readonly final class MoveCommand extends ActionCommand
 {
     public function __construct(
-        public string $commandId,
-        public int $sessionId,
-        public int $userId,
+        string $commandId,
+        int $sessionId,
+        int $userId,
         public Direction $direction
     ) {
+        parent::__construct($commandId, $sessionId, $userId);
     }
 }

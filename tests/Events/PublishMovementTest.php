@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Tests\Events;
 
 use App\Common\Position;
-use App\Entity\Tiles\RoomTile;
 use App\Entity\Tiles\TunnelTile;
 use App\Entity\Tokens\MonsterToken;
 use App\Enums\Direction;

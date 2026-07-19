@@ -27,7 +27,7 @@ class PlayerMovedEvent implements SerializableEvent
         return [
             'userId' => $this->userId,
             'sessionId' => $this->sessionId,
-            'position' => ['x' => $this->to->getX(), 'y' => $this->to->getY()],
+            'position' => $this->to->toArray(),
             'tilePlaced' => $this->tilePlaced?->serialize(),
             'tokenPlaced' => $this->tokenPlaced?->serialize()
         ];

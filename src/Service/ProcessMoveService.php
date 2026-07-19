@@ -4,85 +4,60 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Entity\Models\ProcessedCommand;
+use App\Entity\Models\GameSession;
+use App\Entity\Models\HeroRecord;
 use App\Events\PlayerMovedEvent;
 use App\Exceptions\InvalidMovementException;
-use App\Factory\DungeonServiceFactory;
+use App\Game\ActionResult;
+use App\Game\ActionResults\MoveResult;
+use App\Message\Command\ActionCommand;
 use App\Message\Command\MoveCommand;
-use App\Persistence\UnitOfWorkInterface;
-use App\Repository\GameSessionRepositoryInterface;
-use App\Repository\HeroRepositoryInterface;
-use App\Repository\ProcessedCommandRepositoryInterface;
-use App\Serializer\DungeonSerializer;
-use Symfony\Component\Messenger\MessageBusInterface;
+use Override;
 
-final class ProcessMoveService
+
+final class ProcessMoveService extends AbstractGameActionService
 {
-    public function __construct(
-        private readonly MessageBusInterface $bus,
-        private readonly UnitOfWorkInterface $unitOfWork,
-        private readonly ProcessedCommandRepositoryInterface $commandRepository,
-        private readonly GameSessionRepositoryInterface $gameSessionRepository,
-        private readonly HeroRepositoryInterface $heroRepository,
-        private readonly DungeonServiceFactory $dungeonServiceFactory,
-        private readonly DungeonSerializer $serializer
-    ) {
-    }
-
-    public function execute(MoveCommand $command) : void
+    #[Override]
+    protected function handle(ActionCommand $command, DungeonService $dungeonService, GameSession $gameSession, HeroRecord $heroRecord): ?ActionResult
     {
-        if ($this->commandRepository->get($command->commandId) !== null)
-            return;
+        if (!$command instanceof MoveCommand)
+            return null;
 
-        $gameSession = $this->gameSessionRepository->get($command->sessionId);
-
-        if ($gameSession === null)
-            return;
-
-        if ($gameSession->getActiveUserId() !== $command->userId)
-            return;
-
-        $heroRecord = $this->heroRepository->findByGameSessionAndUser($gameSession->getId(), $command->userId);
-
-        if ($heroRecord == null)
-            return;
-
-        $dungeonService = $this->dungeonServiceFactory->createFor($gameSession);
+        if ($gameSession->isInCombat())
+            return null;
 
         $hero = $heroRecord->toHero();
 
         try {
             $moveResult = $dungeonService->movePlayer($hero, $command->direction);
         } catch (InvalidMovementException $e) {
-            return;
+            return null;
         }
 
         $heroRecord->updateFromHero($hero);
 
-        if ($moveResult->endsTurn) {
-            $gameSession->endTurnNow();
-        } else {
-            $gameSession->consumeMove();
+        if ($moveResult->startedCombat) {
+            $gameSession->enterCombat($moveResult->from);
         }
 
-        $updatedRecord = $dungeonService->createDungeonRecord();
-        $dungeonState = $this->serializer->serialize($updatedRecord);
+        $gameSession->consumeMove();
 
-        $gameSession->updateDungeonState($dungeonState);
+        $this->updateDungeon($gameSession, $dungeonService);
 
-        $this->gameSessionRepository->persist($gameSession);
-        $this->heroRepository->persist($heroRecord);
-        $this->commandRepository->persist(new ProcessedCommand($command->commandId));
+        return $moveResult;
+    }
 
-        $this->unitOfWork->commit();
-
+    #[Override]
+    protected function dispatchEvents(ActionCommand $command, ActionResult $result, GameSession $gameSession, HeroRecord $heroRecord): void
+    {
+        /** @var MoveResult $result */
         $this->bus->dispatch(new PlayerMovedEvent(
                 userId: $command->userId,
                 sessionId: $command->sessionId,
-                from: $moveResult->from,
-                to: $moveResult->to,
-                tilePlaced: $moveResult->tilePlaced,
-                tokenPlaced: $moveResult->tokenPlaced
+                from: $result->from,
+                to: $result->to,
+                tilePlaced: $result->tilePlaced,
+                tokenPlaced: $result->tokenPlaced
             )
         );
     }

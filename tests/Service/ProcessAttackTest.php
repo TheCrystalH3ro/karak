@@ -1,0 +1,236 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Service;
+
+use App\Common\Position;
+use App\Enums\CombatResult;
+use App\Enums\Direction;
+use App\Events\CombatResultEvent;
+use App\Events\DiceRollEvent;
+use App\Message\Command\AttackCommand;
+use App\Message\Command\MoveCommand;
+use App\Service\ProcessAttackService;
+use App\Service\ProcessMoveService;
+use App\Tests\AbstractRepositoryTestCase;
+use Symfony\Component\Uid\Uuid;
+
+final class ProcessAttackTest extends AbstractRepositoryTestCase
+{
+    public function testAttackIsSuccessful() : void
+    {
+        $user = $this->fakeUser("John");
+        $gameSession = $this->fakeGameSession(activeUserId: $user->getId());
+        $this->fakeHeroRecord($gameSession, $user);
+
+        $moveService = self::getContainer()->get(ProcessMoveService::class);
+        $attackService = self::getContainer()->get(ProcessAttackService::class);
+
+        $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
+
+        self::assertTrue($gameSession->isInCombat());
+
+        $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId()));
+
+        self::assertFalse($gameSession->isInCombat());
+    }
+
+    public function testCombatAdvancesTurn() : void
+    {
+        $userA = $this->fakeUser("Adam");
+        $userB = $this->fakeUser("Ben");
+
+        $gameSession = $this->fakeGameSession(activeUserId: $userA->getId());
+
+        $this->fakeHeroRecord($gameSession, $userA);
+        $this->fakeHeroRecord($gameSession, $userB);
+
+        $moveService = self::getContainer()->get(ProcessMoveService::class);
+        $attackService = self::getContainer()->get(ProcessAttackService::class);
+
+        $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $userA->getId(), Direction::West));
+
+        self::assertEquals($userA->getId(), $gameSession->getActiveUserId());
+        self::assertEquals(3, $gameSession->getMovesRemaining());
+
+        $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $userA->getId()));
+
+        self::assertEquals($userB->getId(), $gameSession->getActiveUserId());
+        self::assertEquals(4, $gameSession->getMovesRemaining());
+    }
+
+    public function testMonsterIsRemovedOnVictory() : void
+    {
+        $user = $this->fakeUser("John");
+        $gameSession = $this->fakeGameSessionWithMonster($user->getId(), 1);
+        $this->fakeHeroRecord($gameSession, $user);
+
+        $moveService = self::getContainer()->get(ProcessMoveService::class);
+        $attackService = self::getContainer()->get(ProcessAttackService::class);
+
+        $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
+
+        self::assertTrue($gameSession->isInCombat());
+
+        $record = $this->serializer->deserialize($gameSession->getDungeonState());
+
+        self::assertCount(1, $record->getTokens());
+
+        $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId()));
+
+        $record = $this->serializer->deserialize($gameSession->getDungeonState());
+
+        self::assertCount(0, $record->getTokens());
+    }
+
+    public function testPlayerLoseHealthAndReturnsOnDefeat()
+    {
+        $user = $this->fakeUser("John");
+        $gameSession = $this->fakeGameSessionWithMonster($user->getId(), 20);
+        $heroRecord = $this->fakeHeroRecord($gameSession, $user);
+
+        $moveService = self::getContainer()->get(ProcessMoveService::class);
+        $attackService = self::getContainer()->get(ProcessAttackService::class);
+
+        $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
+
+        $hero = $heroRecord->toHero();
+        self::assertEquals(5, $hero->getHealth());
+        self::assertEquals(new Position(-1, 0), $hero->getPosition());
+
+        $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId()));
+
+        $hero = $heroRecord->toHero();
+        self::assertEquals(4, $hero->getHealth());
+        self::assertEquals(new Position(0, 0), $hero->getPosition());
+    }
+
+    public function testPlayerKeepsHealthAndReturnsOnDraw()
+    {
+        $user = $this->fakeUser("John");
+        $gameSession = $this->fakeGameSessionWithMonster($user->getId(), 12);
+        $heroRecord = $this->fakeHeroRecord($gameSession, $user);
+
+        $moveService = self::getContainer()->get(ProcessMoveService::class);
+        $attackService = self::getContainer()->get(ProcessAttackService::class);
+
+        $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
+
+        $hero = $heroRecord->toHero();
+        self::assertEquals(5, $hero->getHealth());
+        self::assertEquals(new Position(-1, 0), $hero->getPosition());
+
+        $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId()));
+
+        $hero = $heroRecord->toHero();
+        self::assertEquals(5, $hero->getHealth());
+        self::assertEquals(new Position(0, 0), $hero->getPosition());
+    }
+
+    public function testInvalidAttackIsDismissed() : void
+    {
+        $userA = $this->fakeUser("John");
+        $userB = $this->fakeUser("Bob");
+
+        $gameSession = $this->fakeGameSessionWithMonster($userA->getId(), 1);
+
+        $this->fakeHeroRecord($gameSession, $userA);
+        $this->fakeHeroRecord($gameSession, $userB);
+
+        $oldState = $gameSession->getDungeonState();
+
+        $attackService = self::getContainer()->get(ProcessAttackService::class);
+
+        $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $userA->getId()));
+
+        $found = $this->gameSessionRepository->get($gameSession->getId());
+
+        self::assertEquals($userA->getId(), $found->getActiveUserId());
+        self::assertEquals($oldState, $found->getDungeonState());
+    }
+
+    public function testNotUsersTurnAttackIsDismissed() : void
+    {
+        $userA = $this->fakeUser("John");
+        $userB = $this->fakeUser("Bob");
+
+        $gameSession = $this->fakeGameSessionWithMonster($userA->getId(), 1);
+
+        $this->fakeHeroRecord($gameSession, $userA);
+        $this->fakeHeroRecord($gameSession, $userB);
+
+        $oldState = $gameSession->getDungeonState();
+
+        $moveService = self::getContainer()->get(ProcessMoveService::class);
+        $attackService = self::getContainer()->get(ProcessAttackService::class);
+
+        $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $userA->getId(), Direction::West));
+
+        self::assertTrue($gameSession->isInCombat());
+
+        $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $userB->getId()));
+
+        $found = $this->gameSessionRepository->get($gameSession->getId());
+
+        self::assertEquals($userA->getId(), $found->getActiveUserId());
+        self::assertEquals($oldState, $found->getDungeonState());
+    }
+
+    public function testAttackIdempotency() : void
+    {
+        $user = $this->fakeUser("John");
+        $gameSession = $this->fakeGameSessionWithMonster($user->getId(), 20);
+        $heroRecord = $this->fakeHeroRecord($gameSession, $user);
+
+        $moveService = self::getContainer()->get(ProcessMoveService::class);
+        $attackService = self::getContainer()->get(ProcessAttackService::class);
+
+        $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
+        $attackService->execute(new AttackCommand("attack", $gameSession->getId(), $user->getId()));
+
+        $gameSession->enterCombat(new Position(1, 0));
+
+        $attackService->execute(new AttackCommand("attack", $gameSession->getId(), $user->getId()));
+
+        $hero = $heroRecord->toHero();
+        self::assertEquals(4, $hero->getHealth());
+        self::assertEquals(new Position(0, 0), $hero->getPosition());
+    }
+
+    public function testCombatEventsDispatched() : void
+    {
+        $user = $this->fakeUser();
+        $gameSession = $this->fakeGameSessionWithMonster($user->getId(), 20);
+        $this->fakeHeroRecord($gameSession, $user);
+
+        $moveService = self::getContainer()->get(ProcessMoveService::class);
+        $attackService = self::getContainer()->get(ProcessAttackService::class);
+
+        $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
+        $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId()));
+
+        $transport = self::getContainer()->get('messenger.transport.async');
+        $messages = $transport->get();
+
+        self::assertCount(3, $messages);
+
+        $diceEvent = $messages[1]->getMessage();
+
+        self::assertInstanceOf(DiceRollEvent::class, $diceEvent);
+
+        self::assertEquals($user->getId(), $diceEvent->userId);
+        self::assertEquals($gameSession->getId(), $diceEvent->sessionId);
+        self::assertCount(2, $diceEvent->rolls);
+
+        $combatEvent = $messages[2]->getMessage();
+
+        self::assertInstanceOf(CombatResultEvent::class, $combatEvent);
+
+        self::assertEquals($user->getId(), $combatEvent->userId);
+        self::assertEquals($gameSession->getId(), $combatEvent->sessionId);
+        self::assertEquals(CombatResult::DEFEAT, $combatEvent->result);
+        self::assertNotNull($combatEvent->newPosition);
+        self::assertEquals(new Position(0, 0), $combatEvent->newPosition);
+    }
+}

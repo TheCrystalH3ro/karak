@@ -13,7 +13,10 @@ framework:
             # Route your messages to the transports
             # 'App\Message\YourMessage': async
             App\Message\Command\MoveCommand: async
+            App\Message\Command\AttackCommand: async
             App\Events\PlayerMovedEvent: async
+            App\Events\DiceRollEvent: async
+            App\Events\CombatResultEvent: async
 
 when@test:
    framework:

@@ -8,6 +8,7 @@ use App\Entity\Models\GameSession;
 use App\Entity\Models\HeroRecord;
 use App\Entity\Models\User;
 use App\Entity\Tiles\TunnelTile;
+use App\Entity\Tokens\MonsterToken;
 use App\Enums\Direction;
 use App\Enums\GameState;
 use App\Records\DungeonRecord;
@@ -24,7 +25,7 @@ abstract class AbstractRepositoryTestCase extends KernelTestCase
 {
     private EntityManagerInterface $em;
 
-    private DungeonSerializer $serializer;
+    protected DungeonSerializer $serializer;
 
     protected HeroRepositoryInterface $heroRepository;
     protected UserRepositoryInterface $userRepository;
@@ -54,6 +55,46 @@ abstract class AbstractRepositoryTestCase extends KernelTestCase
 
         $gameSessionRepository->save($gameSession);
         return $gameSession;
+    }
+
+    protected function fakeGameSessionWithSafeMove(int $activeUserId) : GameSession
+    {
+        $tiles = [
+            "X0Y0" => new TunnelTile([
+                    Direction::North,
+                    Direction::South,
+                    Direction::West
+                ]),
+            "X-1Y0" => new TunnelTile([Direction::East, Direction::West])
+        ];
+
+        $record = new DungeonRecord($tiles, []);
+
+        $dungeonState = $this->serializer->serialize($record);
+
+        return $this->fakeGameSession($dungeonState, $activeUserId);
+    }
+
+    protected function fakeGameSessionWithMonster(int $activeUserId, int $monsterStrength) : GameSession
+    {
+        $tiles = [
+            "X0Y0" => new TunnelTile([
+                    Direction::North,
+                    Direction::South,
+                    Direction::West
+                ]),
+            "X-1Y0" => new TunnelTile([Direction::East, Direction::West])
+        ];
+
+        $tokens = [
+            "X-1Y0" => new MonsterToken($monsterStrength)
+        ];
+
+        $record = new DungeonRecord($tiles, $tokens);
+
+        $dungeonState = $this->serializer->serialize($record);
+
+        return $this->fakeGameSession($dungeonState, $activeUserId);
     }
 
     protected function fakeUser(string $username = "username", string $password = "username", ?UserRepositoryInterface $userRepository = null) : User

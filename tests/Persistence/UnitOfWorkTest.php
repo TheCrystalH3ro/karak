@@ -18,6 +18,7 @@ use App\Repository\Fake\FakeUserRepository;
 use App\Serializer\DungeonSerializer;
 use App\Service\ProcessMoveService;
 use App\Tests\AbstractRepositoryTestCase;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBus;
 
 final class UnitOfWorkTest extends AbstractRepositoryTestCase
@@ -34,7 +35,7 @@ final class UnitOfWorkTest extends AbstractRepositoryTestCase
         $dungeonSerializer = new DungeonSerializer();
         $dungeonServiceFactory = new DungeonServiceFactory($dungeonSerializer, new FakeTileBag(), new FakeTokenBag(), new FakeDice());
 
-        $service = new ProcessMoveService(new MessageBus(), $unitOfWork, $commandRepository, $sessionRepository, $heroRepository, $dungeonServiceFactory, $dungeonSerializer);
+        $service = new ProcessMoveService(new MessageBus(), self::getContainer()->get(LoggerInterface::class), $dungeonServiceFactory, $dungeonSerializer, $commandRepository, $sessionRepository, $heroRepository, $unitOfWork);
 
         $user = $this->fakeUser(userRepository: $userRepository);
         $session = $this->fakeGameSession(activeUserId: $user->getId(), gameSessionRepository: $sessionRepository);
@@ -61,7 +62,7 @@ final class UnitOfWorkTest extends AbstractRepositoryTestCase
         $dungeonSerializer = new DungeonSerializer();
         $dungeonServiceFactory = new DungeonServiceFactory($dungeonSerializer, new FakeTileBag(), new FakeTokenBag(), new FakeDice());
 
-        $service = new ProcessMoveService(new MessageBus(), $unitOfWork, $commandRepository, $sessionRepository, $heroRepository, $dungeonServiceFactory, $dungeonSerializer);
+        $service = new ProcessMoveService(new MessageBus(), self::getContainer()->get(LoggerInterface::class), $dungeonServiceFactory, $dungeonSerializer, $commandRepository, $sessionRepository, $heroRepository, $unitOfWork);
 
         $session = $this->fakeGameSession(gameSessionRepository: $sessionRepository);
         $user = $this->fakeUser(userRepository: $userRepository);
@@ -74,19 +75,24 @@ final class UnitOfWorkTest extends AbstractRepositoryTestCase
 
     public function testIdempotency()
     {
-        $userA = $this->fakeUser("A");
-        $userB = $this->fakeUser("B");
+        $user = $this->fakeUser("A");
 
-        $session = $this->fakeGameSession(activeUserId: $userA->getId());
+        $session = $this->fakeGameSessionWithSafeMove(activeUserId: $user->getId());
 
-        $heroA = $this->fakeHeroRecord($session, $userA);
-        $heroB = $this->fakeHeroRecord($session, $userB);
+        $this->fakeHeroRecord($session, $user);
 
-        $service = $this->getContainer()->get(ProcessMoveService::class);
+        $moveService = $this->getContainer()->get(ProcessMoveService::class);
 
-        $service->execute(new MoveCommand("test", $session->getId(), $userA->getId(), Direction::West));
-        $service->execute(new MoveCommand("test", $session->getId(), $userB->getId(), Direction::West));
+        $moveService->execute(new MoveCommand("move", $session->getId(), $user->getId(), Direction::West));
 
-        self::assertEquals($userB->getId(), $session->getActiveUserId());
+        self::assertEquals(3, $session->getMovesRemaining());
+
+        $moveService->execute(new MoveCommand("move", $session->getId(), $user->getId(), Direction::West));
+
+        self::assertEquals(3, $session->getMovesRemaining());
+
+        $moveService->execute(new MoveCommand("move2", $session->getId(), $user->getId(), Direction::West));
+
+        self::assertEquals(2, $session->getMovesRemaining());
     }
 }
