@@ -6,7 +6,9 @@ namespace App\Entity\Models;
 
 use App\Common\Position;
 use App\Entity\Hero;
+use App\Entity\Inventory;
 use App\Repository\Doctrine\DoctrineHeroRepository;
+use App\Serializer\InventorySerializer;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: DoctrineHeroRepository::class)]
@@ -35,6 +37,9 @@ class HeroRecord
     #[ORM\Column()]
     private int $health;
 
+    #[ORM\Column(type: 'json')]
+    private array $inventoryState = [];
+
     #[ORM\Column()]
     private \DateTimeImmutable $createdAt;
 
@@ -46,6 +51,8 @@ class HeroRecord
         $this->positionY = $positionY;
         $this->health = $health;
         $this->createdAt = new \DateTimeImmutable();
+
+        $this->inventoryState = (new InventorySerializer())->serialize(new Inventory());
 
         $this->gameSession->addHeroRecord($this);
     }
@@ -75,9 +82,19 @@ class HeroRecord
         return $this->user;
     }
 
-    public function toHero() : Hero
+    public function getInventoryState() : array
     {
-        return new Hero(new Position($this->positionX, $this->positionY), $this->health);
+        return $this->inventoryState;
+    }
+
+    public function updateInventoryState(array $state) : void
+    {
+        $this->inventoryState = $state;
+    }
+
+    public function toHero(Inventory $inventory) : Hero
+    {
+        return new Hero(new Position($this->positionX, $this->positionY), $this->health, $inventory);
     }
 
     public function updateFromHero(Hero $hero) : void

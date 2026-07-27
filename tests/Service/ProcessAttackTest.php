@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Service;
 
 use App\Common\Position;
+use App\Entity\Inventory;
 use App\Enums\CombatResult;
 use App\Enums\Direction;
 use App\Events\CombatResultEvent;
@@ -95,13 +96,13 @@ final class ProcessAttackTest extends AbstractRepositoryTestCase
 
         $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
 
-        $hero = $heroRecord->toHero();
+        $hero = $heroRecord->toHero(new Inventory());
         self::assertEquals(5, $hero->getHealth());
         self::assertEquals(new Position(-1, 0), $hero->getPosition());
 
         $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId()));
 
-        $hero = $heroRecord->toHero();
+        $hero = $heroRecord->toHero(new Inventory());
         self::assertEquals(4, $hero->getHealth());
         self::assertEquals(new Position(0, 0), $hero->getPosition());
     }
@@ -117,13 +118,13 @@ final class ProcessAttackTest extends AbstractRepositoryTestCase
 
         $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
 
-        $hero = $heroRecord->toHero();
+        $hero = $heroRecord->toHero(new Inventory());
         self::assertEquals(5, $hero->getHealth());
         self::assertEquals(new Position(-1, 0), $hero->getPosition());
 
         $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId()));
 
-        $hero = $heroRecord->toHero();
+        $hero = $heroRecord->toHero(new Inventory());
         self::assertEquals(5, $hero->getHealth());
         self::assertEquals(new Position(0, 0), $hero->getPosition());
     }
@@ -193,7 +194,7 @@ final class ProcessAttackTest extends AbstractRepositoryTestCase
 
         $attackService->execute(new AttackCommand("attack", $gameSession->getId(), $user->getId()));
 
-        $hero = $heroRecord->toHero();
+        $hero = $heroRecord->toHero(new Inventory());
         self::assertEquals(4, $hero->getHealth());
         self::assertEquals(new Position(0, 0), $hero->getPosition());
     }

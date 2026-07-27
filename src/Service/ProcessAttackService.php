@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Common\Position;
+use App\Entity\Hero;
 use App\Message\Command\ActionCommand;
 use App\Entity\Models\GameSession;
-use App\Entity\Models\HeroRecord;
 use App\Events\CombatResultEvent;
 use App\Events\DiceRollEvent;
 use App\Exceptions\InvalidTokenException;
@@ -19,15 +19,13 @@ use Override;
 final class ProcessAttackService extends AbstractGameActionService
 {
     #[Override]
-    protected function handle(ActionCommand $command, DungeonService $dungeonService, GameSession $gameSession, HeroRecord $heroRecord): ?ActionResult
+    protected function handle(ActionCommand $command, DungeonService $dungeonService, GameSession $gameSession, Hero $hero): ?ActionResult
     {
         if (!$command instanceof AttackCommand)
             return null;
 
         if (!$gameSession->isInCombat())
             return null;
-
-        $hero = $heroRecord->toHero();
 
         $retreatPosition = $gameSession->getRetreatPosition();
 
@@ -48,8 +46,6 @@ final class ProcessAttackService extends AbstractGameActionService
             return null;
         }
 
-        $heroRecord->updateFromHero($hero);
-
         $gameSession->endTurnNow();
 
         $this->updateDungeon($gameSession, $dungeonService);
@@ -58,7 +54,7 @@ final class ProcessAttackService extends AbstractGameActionService
     }
 
     #[Override]
-    protected function dispatchEvents(ActionCommand $command, ActionResult $result, GameSession $gameSession, HeroRecord $heroRecord): void
+    protected function dispatchEvents(ActionCommand $command, ActionResult $result, GameSession $gameSession): void
     {
         /** @var AttackResult $result */
         $this->bus->dispatch(new DiceRollEvent(

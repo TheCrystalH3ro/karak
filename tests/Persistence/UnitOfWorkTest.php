@@ -16,6 +16,7 @@ use App\Repository\Fake\FakeHeroRepository;
 use App\Repository\Fake\FakeProcessedCommandRepository;
 use App\Repository\Fake\FakeUserRepository;
 use App\Serializer\DungeonSerializer;
+use App\Serializer\InventorySerializer;
 use App\Service\ProcessMoveService;
 use App\Tests\AbstractRepositoryTestCase;
 use Psr\Log\LoggerInterface;
@@ -35,7 +36,7 @@ final class UnitOfWorkTest extends AbstractRepositoryTestCase
         $dungeonSerializer = new DungeonSerializer();
         $dungeonServiceFactory = new DungeonServiceFactory($dungeonSerializer, new FakeTileBag(), new FakeTokenBag(), new FakeDice());
 
-        $service = new ProcessMoveService(new MessageBus(), self::getContainer()->get(LoggerInterface::class), $dungeonServiceFactory, $dungeonSerializer, $commandRepository, $sessionRepository, $heroRepository, $unitOfWork);
+        $service = new ProcessMoveService(new MessageBus(), self::getContainer()->get(LoggerInterface::class), $dungeonServiceFactory, $dungeonSerializer, new InventorySerializer(), $commandRepository, $sessionRepository, $heroRepository, $unitOfWork);
 
         $user = $this->fakeUser(userRepository: $userRepository);
         $session = $this->fakeGameSession(activeUserId: $user->getId(), gameSessionRepository: $sessionRepository);
@@ -62,7 +63,7 @@ final class UnitOfWorkTest extends AbstractRepositoryTestCase
         $dungeonSerializer = new DungeonSerializer();
         $dungeonServiceFactory = new DungeonServiceFactory($dungeonSerializer, new FakeTileBag(), new FakeTokenBag(), new FakeDice());
 
-        $service = new ProcessMoveService(new MessageBus(), self::getContainer()->get(LoggerInterface::class), $dungeonServiceFactory, $dungeonSerializer, $commandRepository, $sessionRepository, $heroRepository, $unitOfWork);
+        $service = new ProcessMoveService(new MessageBus(), self::getContainer()->get(LoggerInterface::class), $dungeonServiceFactory, $dungeonSerializer, new InventorySerializer(), $commandRepository, $sessionRepository, $heroRepository, $unitOfWork);
 
         $session = $this->fakeGameSession(gameSessionRepository: $sessionRepository);
         $user = $this->fakeUser(userRepository: $userRepository);
