@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Api\ApiException;
+use App\Api\ErrorCode;
 use App\Repository\UserRepositoryInterface;
 use App\Requests\AuthRegisterRequest;
 use App\Service\AuthService;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use LogicException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
@@ -33,10 +36,19 @@ final class AuthController
         $password = $request->password;
 
         if ($this->userRepository->findByUsername($username) !== null)
-            return new JsonResponse(["error" => ["username" => "Username is already taken"]], JsonResponse::HTTP_CONFLICT);
+            throw $this->usernameTaken();
 
-        $this->authService->register($username, $password);
+        try {
+            $this->authService->register($username, $password);
+        } catch (UniqueConstraintViolationException) {
+            throw $this->usernameTaken();
+        }
 
         return new JsonResponse(["status" => "success"], JsonResponse::HTTP_CREATED);
+    }
+
+    private function usernameTaken(): ApiException
+    {
+        return ApiException::of(ErrorCode::UsernameTaken, ['username' => 'Username is already taken']);
     }
 }
