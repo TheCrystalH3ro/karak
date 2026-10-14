@@ -27,3 +27,15 @@ services:
     App\Repository\UserRepositoryInterface: '@App\Repository\Doctrine\DoctrineUserRepository'
     App\Repository\ProcessedCommandRepositoryInterface: '@App\Repository\Doctrine\DoctrineProcessedCommandRepository'
     Symfony\Component\Mercure\Jwt\TokenFactoryInterface: '@mercure.hub.default.jwt.factory'
+
+    Random\Randomizer: ~
+
+    App\Game\Dice: '@App\Game\Random\RandomDice'
+    App\Game\TileBag: '@App\Game\Random\RandomTileBag'
+    App\Game\TokenBag: '@App\Game\Random\RandomTokenBag'
+
+when@test:
+    services:
+        App\Game\Dice: '@App\Game\FakeDice'
+        App\Game\TileBag: '@App\Game\FakeTileBag'
+        App\Game\TokenBag: '@App\Game\FakeTokenBag'
