@@ -12,4 +12,6 @@ readonly abstract class ActionCommand
         public int $userId
     ) {
     }
+
+    abstract public function name(): string;
 }

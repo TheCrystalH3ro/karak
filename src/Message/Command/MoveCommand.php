@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Message\Command;
 
 use App\Enums\Direction;
+use Override;
 
 readonly final class MoveCommand extends ActionCommand
 {
@@ -15,5 +16,11 @@ readonly final class MoveCommand extends ActionCommand
         public Direction $direction
     ) {
         parent::__construct($commandId, $sessionId, $userId);
+    }
+
+    #[Override]
+    public function name(): string
+    {
+        return 'move';
     }
 }
