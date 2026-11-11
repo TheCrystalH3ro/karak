@@ -18,4 +18,9 @@ final class GameSessionTopicResolver
     {
         return sprintf("%s/%d", $this->baseUrl, $sessionId);
     }
+
+    public function resolveForUser(int $sessionId, int $userId): string
+    {
+        return sprintf("%s/%d/users/%d", $this->baseUrl, $sessionId, $userId);
+    }
 }

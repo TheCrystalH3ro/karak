@@ -6,6 +6,7 @@ namespace App\Tests\Service;
 
 use App\Common\Position;
 use App\Enums\Direction;
+use App\Enums\TurnState;
 use App\Events\PlayerMovedEvent;
 use App\Game\FakeTileBag;
 use App\Game\FakeTokenBag;
@@ -79,7 +80,7 @@ final class ProcessMoveTest extends AbstractRepositoryTestCase
         $found = $this->gameSessionRepository->get($gameSession->getId());
 
         self::assertEquals(3, $found->getMovesRemaining());
-        self::assertNotTrue($found->isInCombat());
+        self::assertNotEquals(TurnState::AwaitingAttack, $gameSession->getTurnState());
     }
 
     public function testNotUsersTurn() : void

@@ -8,6 +8,7 @@ use App\Common\Position;
 use App\Entity\Inventory;
 use App\Enums\CombatResult;
 use App\Enums\Direction;
+use App\Enums\TurnState;
 use App\Events\CombatResultEvent;
 use App\Events\DiceRollEvent;
 use App\Message\Command\AttackCommand;
@@ -30,11 +31,11 @@ final class ProcessAttackTest extends AbstractRepositoryTestCase
 
         $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
 
-        self::assertTrue($gameSession->isInCombat());
+        self::assertEquals(TurnState::AwaitingAttack, $gameSession->getTurnState());
 
         $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId()));
 
-        self::assertFalse($gameSession->isInCombat());
+        self::assertNotEquals(TurnState::AwaitingAttack, $gameSession->getTurnState());
     }
 
     public function testCombatAdvancesTurn() : void
@@ -72,7 +73,7 @@ final class ProcessAttackTest extends AbstractRepositoryTestCase
 
         $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
 
-        self::assertTrue($gameSession->isInCombat());
+        self::assertEquals(TurnState::AwaitingAttack, $gameSession->getTurnState());
 
         $record = $this->serializer->deserialize($gameSession->getDungeonState());
 
@@ -168,7 +169,7 @@ final class ProcessAttackTest extends AbstractRepositoryTestCase
 
         $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $userA->getId(), Direction::West));
 
-        self::assertTrue($gameSession->isInCombat());
+        self::assertEquals(TurnState::AwaitingAttack, $gameSession->getTurnState());
 
         $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $userB->getId()));
 

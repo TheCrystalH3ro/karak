@@ -9,4 +9,6 @@ use App\Signals\TokenActionSignal;
 interface Token extends SerializableEntity
 {
     public function onTokenCollision() : ?TokenActionSignal;
+
+    public function toPublicArray(): array;
 }

@@ -9,6 +9,7 @@ use App\Entity\Hero;
 use App\Entity\Inventory;
 use App\Repository\Doctrine\DoctrineHeroRepository;
 use App\Serializer\InventorySerializer;
+use App\Serializer\ItemSerializer;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: DoctrineHeroRepository::class)]
@@ -52,7 +53,7 @@ class HeroRecord
         $this->health = $health;
         $this->createdAt = new \DateTimeImmutable();
 
-        $this->inventoryState = (new InventorySerializer())->serialize(new Inventory());
+        $this->inventoryState = (new InventorySerializer(new ItemSerializer()))->serialize(new Inventory());
 
         $this->gameSession->addHeroRecord($this);
     }
@@ -80,6 +81,16 @@ class HeroRecord
     public function getUser() : User
     {
         return $this->user;
+    }
+
+    public function getPosition(): Position
+    {
+        return new Position($this->positionX, $this->positionY);
+    }
+
+    public function getHealth(): int
+    {
+        return $this->health;
     }
 
     public function getInventoryState() : array

@@ -41,4 +41,10 @@ final readonly class ItemToken implements Token
     {
         return null;
     }
+
+    #[Override]
+    public function toPublicArray(): array
+    {
+        return $this->serialize();
+    }
 }

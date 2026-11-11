@@ -5,18 +5,26 @@ framework:
 
         transports:
             # https://symfony.com/doc/current/messenger.html#transport-configuration
-            async: '%env(MESSENGER_TRANSPORT_DSN)%'
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 6
+                    delay: 200
+                    multiplier: 2
+            realtime:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                options:
+                    exchange:
+                        name: realtime
+                    queues:
+                        realtime: ~
             failed: 'doctrine://default?queue_name=failed'
             sync: 'sync://'
 
         routing:
-            # Route your messages to the transports
-            # 'App\Message\YourMessage': async
             App\Message\Command\MoveCommand: async
             App\Message\Command\AttackCommand: async
-            App\Events\PlayerMovedEvent: async
-            App\Events\DiceRollEvent: async
-            App\Events\CombatResultEvent: async
+            App\Events\GameEvent: realtime
 
 when@test:
    framework:
@@ -25,3 +33,4 @@ when@test:
                # replace with your transport name here (e.g., my_transport: 'in-memory://')
                # For more Messenger testing tools, see https://github.com/zenstruck/messenger-test
                async: 'in-memory://'
+               realtime: 'in-memory://'

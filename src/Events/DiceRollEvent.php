@@ -6,24 +6,31 @@ namespace App\Events;
 
 use Override;
 
-class DiceRollEvent implements SerializableEvent
+class DiceRollEvent extends GameEvent
 {
     /**
      * @param array<int, int> $rolls
      */
     public function __construct(
+        int $sessionId,
+        string $commandId,
         public readonly int $userId,
-        public readonly int $sessionId,
         public readonly array $rolls
     ) {
+        parent::__construct($sessionId, $commandId);
     }
 
     #[Override]
-    public function toPayload(): array
+    public function getEventType(): string
+    {
+        return 'DiceRoll';
+    }
+
+    #[Override]
+    protected function payload(): array
     {
         return [
             'userId' => $this->userId,
-            'sessionId' => $this->sessionId,
             'rolls' => $this->rolls
         ];
     }

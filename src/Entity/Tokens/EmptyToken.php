@@ -29,4 +29,10 @@ readonly class EmptyToken implements Token
             "type" => $this->getTypeName()
         ];
     }
+
+    #[Override]
+    public function toPublicArray(): array
+    {
+        return $this->serialize();
+    }
 }

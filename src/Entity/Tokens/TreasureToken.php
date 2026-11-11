@@ -40,4 +40,10 @@ readonly class TreasureToken implements Token
             "value" => $this->value
         ];
     }
+
+    #[Override]
+    public function toPublicArray(): array
+    {
+        return $this->serialize();
+    }
 }

@@ -119,7 +119,8 @@ final class DungeonSerializerTest extends TestCase
                             "y": -1
                         },
                         "type": "monster",
-                        "strength": 5
+                        "strength": 5,
+                        "drop": null
                     }
                 ]
             }

@@ -12,11 +12,17 @@ use App\Entity\Tokens\MonsterToken;
 use App\Entity\Tokens\TreasureToken;
 use App\Enums\Direction;
 use App\Records\DungeonRecord;
+use Psr\Log\LoggerInterface;
 use UnexpectedValueException;
 
 readonly class DungeonSerializer
 {
     private const SCHEMA_VERSION = 1;
+
+    public function __construct(
+        private readonly ItemSerializer $itemSerializer,
+    ) {
+    }
 
     private function readPosition(array $json) : Position
     {
@@ -131,7 +137,13 @@ readonly class DungeonSerializer
                     break;
                 case "monster":
                     $strength = isset($serializedToken['strength']) ? $serializedToken['strength'] : throw new UnexpectedValueException("Missing value : strength");
-                    $token = new MonsterToken($strength);
+
+                    if (!array_key_exists('drop', $serializedToken))
+                        throw new UnexpectedValueException("Missing value : drop");
+
+                    $drop = is_null($serializedToken['drop']) ? null : $this->itemSerializer->deserialize($serializedToken['drop']);
+                    $token = new MonsterToken($strength, $drop);
+
                     break;
                 case "treasure":
                     $value = isset($serializedToken['value']) ? $serializedToken['value'] : throw new UnexpectedValueException("Missing value : value");

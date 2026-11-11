@@ -5,12 +5,6 @@ declare(strict_types=1);
 namespace App\Serializer;
 
 use App\Entity\Inventory;
-use App\Entity\Item;
-use App\Entity\Items\Key;
-use App\Entity\Items\Scrolls\DamageScroll;
-use App\Entity\Items\Scrolls\HealthScroll;
-use App\Entity\Items\Treasure;
-use App\Entity\Items\Weapon;
 use App\Enums\ItemType;
 use UnexpectedValueException;
 
@@ -18,27 +12,9 @@ readonly class InventorySerializer
 {
     private const SCHEMA_VERSION = 1;
 
-    private function createItem(array $serialized) : Item
-    {
-        $type = isset($serialized['type']) ? $serialized['type'] : throw new UnexpectedValueException("Missing value : type");
-
-        switch ($type)
-        {
-            case "weapon":
-                $bonus = isset($serialized['bonus']) ? $serialized['bonus'] : throw new UnexpectedValueException("Missing value : bonus");
-                return new Weapon($bonus);
-            case "scroll-damage":
-                return new DamageScroll();
-            case "scroll-health":
-                return new HealthScroll();
-            case "key":
-                return new Key();
-            case "treasure":
-                $value = isset($serialized['value']) ? $serialized['value'] : throw new UnexpectedValueException("Missing value : value");
-                return new Treasure($value);
-        }
-
-        throw new UnexpectedValueException("Unrecognized item type");
+    public function __construct(
+        private readonly ItemSerializer $itemSerializer
+    ) {
     }
 
     public function serialize(Inventory $inventory) : array
@@ -92,7 +68,7 @@ readonly class InventorySerializer
                 throw new UnexpectedValueException("Missing section : " . $typeName . " items");
 
             $serializedItems = $serializedSections[$typeName]["items"];
-            $items = array_map(fn (array $item) => $this->createItem($item), $serializedItems);
+            $items = array_map(fn (array $item) => $this->itemSerializer->deserialize($item), $serializedItems);
 
             $sections[$typeName] = $items;
         }

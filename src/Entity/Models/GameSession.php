@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Entity\Models;
 
 use App\Common\Position;
+use App\Entity\Item;
 use App\Enums\GameState;
+use App\Enums\TurnState;
 use App\Repository\Doctrine\DoctrineGameSessionRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -25,20 +27,29 @@ class GameSession
     #[ORM\Column(type: 'json')]
     private array $dungeonState;
 
+    #[ORM\Column(options: ['default' => 0])]
+    private int $stateVersion = 0;
+
+    #[ORM\Column(options: ['default' => 1])]
+    private int $turnNumber = 1;
+
     #[ORM\Column()]
     private int $activeUserId;
 
     #[ORM\Column()]
     private int $movesRemaining;
 
-    #[ORM\Column()]
-    private bool $inCombat;
+    #[ORM\Column(enumType: TurnState::class)]
+    private TurnState $turnState = TurnState::Normal;
 
     #[ORM\Column(nullable: true)]
     private ?int $retreatPositionX = null;
 
     #[ORM\Column(nullable: true)]
     private ?int $retreatPositionY = null;
+
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $pendingItemState = null;
 
     #[ORM\OneToMany(mappedBy: 'gameSession', targetEntity: HeroRecord::class, cascade: ['persist'])]
     private Collection $heroRecords;
@@ -54,7 +65,6 @@ class GameSession
         $this->dungeonState = $dungeonState;
         $this->activeUserId = $activeUserId;
         $this->movesRemaining = self::MAX_MOVES_PER_TURN;
-        $this->inCombat = false;
         $this->status = $status;
         $this->heroRecords = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
@@ -78,6 +88,21 @@ class GameSession
     public function updateDungeonState(array $dungeonState) : void
     {
         $this->dungeonState = $dungeonState;
+    }
+
+    public function getStateVersion(): int
+    {
+        return $this->stateVersion;
+    }
+
+    public function nextVersion(): int
+    {
+        return ++$this->stateVersion;
+    }
+
+    public function getTurnNumber(): int
+    {
+        return $this->turnNumber;
     }
 
     public function getActiveUserId() : int
@@ -107,27 +132,26 @@ class GameSession
     {
         $this->movesRemaining--;
 
-        if ($this->movesRemaining <= 0 && !$this->inCombat)
+        if ($this->movesRemaining <= 0 && $this->turnState === TurnState::Normal)
             $this->advanceTurn();
     }
 
     public function enterCombat(Position $retreatPosition) : void
     {
-        $this->inCombat = true;
+        $this->turnState = TurnState::AwaitingAttack;
         $this->retreatPositionX = $retreatPosition->getX();
         $this->retreatPositionY = $retreatPosition->getY();
     }
 
-    public function exitCombat() : void
+    public function enterLootChoice(Item $item) : void
     {
-        $this->inCombat = false;
-        $this->retreatPositionX = null;
-        $this->retreatPositionY = null;
+        $this->turnState = TurnState::AwaitingLootChoice;
+        $this->pendingItemState = $item->serialize();
     }
 
-    public function isInCombat() : bool
+    public function getTurnState() : TurnState
     {
-        return $this->inCombat;
+        return $this->turnState;
     }
 
     public function getRetreatPosition() : ?Position
@@ -145,11 +169,17 @@ class GameSession
 
     private function advanceTurn() : void
     {
-        if ($this->inCombat)
-            $this->exitCombat();
+        $this->turnState = TurnState::Normal;
+
+        $this->retreatPositionX = null;
+        $this->retreatPositionY = null;
+
+        $this->pendingItemState = null;
 
         $this->activeUserId = $this->nextUserId($this->activeUserId);
         $this->movesRemaining = self::MAX_MOVES_PER_TURN;
+
+        $this->turnNumber++;
     }
 
     public function addHeroRecord(HeroRecord $heroRecord): void

@@ -8,24 +8,33 @@ use App\Common\Position;
 use App\Entity\Hero;
 use App\Message\Command\ActionCommand;
 use App\Entity\Models\GameSession;
+use App\Enums\RejectionReason;
+use App\Enums\TurnState;
 use App\Events\CombatResultEvent;
 use App\Events\DiceRollEvent;
 use App\Exceptions\InvalidTokenException;
 use App\Game\ActionResult;
 use App\Game\ActionResults\AttackResult;
+use App\Game\Rejection;
 use App\Message\Command\AttackCommand;
+use LogicException;
 use Override;
 
 final class ProcessAttackService extends AbstractGameActionService
 {
+    public const ACCEPTED_STATES = [TurnState::AwaitingAttack];
+
     #[Override]
-    protected function handle(ActionCommand $command, DungeonService $dungeonService, GameSession $gameSession, Hero $hero): ?ActionResult
+    protected function acceptedStates(): array
+    {
+        return self::ACCEPTED_STATES;
+    }
+
+    #[Override]
+    protected function handle(ActionCommand $command, DungeonService $dungeonService, GameSession $gameSession, Hero $hero): ActionResult|Rejection
     {
         if (!$command instanceof AttackCommand)
-            return null;
-
-        if (!$gameSession->isInCombat())
-            return null;
+            throw new LogicException(self::class . ' očakáva AttackCommand.');
 
         $retreatPosition = $gameSession->getRetreatPosition();
 
@@ -41,9 +50,13 @@ final class ProcessAttackService extends AbstractGameActionService
 
         try {
             $result = $dungeonService->playerAttack($hero, $retreatPosition);
-        } catch (InvalidTokenException $e)
+        } catch (InvalidTokenException)
         {
-            return null;
+            $this->logger->error('GameSession {sessionId}: čaká na útok, ale na pozícii hrdinu nie je monštrum.', [
+                'sessionId' => $gameSession->getId()
+            ]);
+
+            return new Rejection(RejectionReason::NotAwaitingAttack);
         }
 
         $gameSession->endTurnNow();
@@ -54,20 +67,24 @@ final class ProcessAttackService extends AbstractGameActionService
     }
 
     #[Override]
-    protected function dispatchEvents(ActionCommand $command, ActionResult $result, GameSession $gameSession): void
+    protected function buildEvents(ActionCommand $command, ActionResult $result, GameSession $gameSession, Hero $hero): array
     {
         /** @var AttackResult $result */
-        $this->bus->dispatch(new DiceRollEvent(
-            userId: $command->userId,
-            sessionId: $command->sessionId,
-            rolls: $result->rolls
-        ));
-
-        $this->bus->dispatch(new CombatResultEvent(
-            userId: $command->userId,
-            sessionId: $command->sessionId,
-            result: $result->result,
-            newPosition: $result->newPosition
-        ));
+        return [
+            new DiceRollEvent(
+                sessionId: $command->sessionId,
+                commandId: $command->commandId,
+                userId: $command->userId,
+                rolls: $result->rolls
+            ),
+            new CombatResultEvent(
+                sessionId: $command->sessionId,
+                commandId: $command->commandId,
+                userId: $command->userId,
+                result: $result->result,
+                heroHealth: $hero->getHealth(),
+                newPosition: $result->newPosition
+            )
+        ];
     }
 }
