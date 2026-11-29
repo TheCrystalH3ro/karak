@@ -13,7 +13,7 @@ readonly class InventorySerializer
     private const SCHEMA_VERSION = 1;
 
     public function __construct(
-        private readonly ItemSerializer $itemSerializer
+        private readonly ItemSerializer $itemSerializer = new ItemSerializer()
     ) {
     }
 

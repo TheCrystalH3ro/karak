@@ -54,7 +54,7 @@ class Hero
 
     public function decreaseHealth() : void
     {
-        $this->health--;
+        $this->health = max(0, $this->health - 1);
     }
 
     public function getInventory() : Inventory

@@ -32,7 +32,7 @@ services:
 
     App\Game\Dice: '@App\Game\Random\RandomDice'
     App\Game\TileBag: '@App\Game\Random\RandomTileBag'
-    App\Game\TokenBag: '@App\Game\Random\RandomTokenBag'
+    App\Game\TokenBag: '@App\Game\Random\CatalogTokenBag'
 
 when@test:
     services:

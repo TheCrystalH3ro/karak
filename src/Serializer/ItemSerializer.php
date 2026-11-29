@@ -19,16 +19,16 @@ readonly class ItemSerializer
         return $item->serialize();
     }
 
-    public function deserialize(array $serialized) : Item
+    public function deserialize(array $data) : Item
     {
-        $type = isset($serialized['type']) ? $serialized['type'] : throw new UnexpectedValueException("Missing value : type");
+        $type = $data['type'] ?? throw new UnexpectedValueException("Missing value : type");
 
         return match ($type) {
-            "weapon" => new Weapon($serialized['bonus']) ?? throw new UnexpectedValueException("Missing value : bonus"),
+            "weapon" => new Weapon($data['bonus']) ?? throw new UnexpectedValueException("Missing value : bonus"),
             "scroll-damage" => new DamageScroll(),
             "scroll-health" => new HealthScroll(),
             "key" => new Key(),
-            "treasure" => new Treasure($serialized['value']) ?? throw new UnexpectedValueException("Missing value : value"),
+            "treasure" => new Treasure($data['value']) ?? throw new UnexpectedValueException("Missing value : value"),
             default => throw new UnexpectedValueException("Unrecognized item type"),
         };
     }

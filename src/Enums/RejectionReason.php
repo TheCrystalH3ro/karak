@@ -14,6 +14,11 @@ enum RejectionReason: string
     case NotAwaitingAttack = 'not_awaiting_attack';
     case NotAwaitingLootChoice = 'not_awaiting_loot_choice';
     case MovementBlocked = 'movement_blocked';
+    case InventoryFull = 'inventory_full';
+    case InvalidDiscard = 'invalid_discard';
+    case NothingToPickUp = 'nothing_to_pick_up';
+    case NoChest = 'no_chest';
+    case NoKey = 'no_key';
     case GameFinished = 'game_finished';
 
     public static function blockedBy(TurnState $current): self

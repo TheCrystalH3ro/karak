@@ -6,6 +6,9 @@ namespace App\Service;
 
 use App\Common\Position;
 use App\Entity\Hero;
+use App\Entity\Item;
+use App\Entity\Token;
+use App\Entity\Tokens\ItemToken;
 use App\Entity\Tokens\MonsterToken;
 use App\Enums\CombatResult;
 use App\Enums\Direction;
@@ -99,6 +102,9 @@ class DungeonService
         if ($rollResult->result !== CombatResult::VICTORY)
             $attackResult->newPosition = $player->getPosition();
 
+        if ($rollResult->result === CombatResult::VICTORY)
+            $attackResult->drop = $token->getDrop();
+
         return $attackResult;
     }
 
@@ -127,5 +133,26 @@ class DungeonService
     public function createDungeonRecord() : DungeonRecord
     {
         return new DungeonRecord($this->dungeonManager->getTiles(), $this->dungeonManager->getTokens());
+    }
+
+    public function tokenAt(Position $position): ?Token
+    {
+        return $this->dungeonManager->getTokenAt($position);
+    }
+
+    public function groundItemAt(Position $position): ?Item
+    {
+        $token = $this->tokenAt($position);
+        return $token instanceof ItemToken ? $token->getItem() : null;
+    }
+
+    public function dropItem(Position $position, Item $item): void
+    {
+        $this->dungeonManager->placeTokenAt(new ItemToken($item), $position);
+    }
+
+    public function clearToken(Position $position): void
+    {
+        $this->dungeonManager->destroyTokenAt($position);
     }
 }

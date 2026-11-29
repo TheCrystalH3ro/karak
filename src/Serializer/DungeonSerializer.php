@@ -8,11 +8,11 @@ use App\Common\Position;
 use App\Entity\Tiles\RoomTile;
 use App\Entity\Tiles\TunnelTile;
 use App\Entity\Tokens\EmptyToken;
+use App\Entity\Tokens\ItemToken;
 use App\Entity\Tokens\MonsterToken;
 use App\Entity\Tokens\TreasureToken;
 use App\Enums\Direction;
 use App\Records\DungeonRecord;
-use Psr\Log\LoggerInterface;
 use UnexpectedValueException;
 
 readonly class DungeonSerializer
@@ -20,7 +20,7 @@ readonly class DungeonSerializer
     private const SCHEMA_VERSION = 1;
 
     public function __construct(
-        private readonly ItemSerializer $itemSerializer,
+        private readonly ItemSerializer $itemSerializer = new ItemSerializer(),
     ) {
     }
 
@@ -137,17 +137,18 @@ readonly class DungeonSerializer
                     break;
                 case "monster":
                     $strength = isset($serializedToken['strength']) ? $serializedToken['strength'] : throw new UnexpectedValueException("Missing value : strength");
-
-                    if (!array_key_exists('drop', $serializedToken))
-                        throw new UnexpectedValueException("Missing value : drop");
-
-                    $drop = is_null($serializedToken['drop']) ? null : $this->itemSerializer->deserialize($serializedToken['drop']);
+                    $drop = isset($serializedToken['drop']) ? $this->itemSerializer->deserialize($serializedToken['drop']) : null;
                     $token = new MonsterToken($strength, $drop);
 
                     break;
                 case "treasure":
                     $value = isset($serializedToken['value']) ? $serializedToken['value'] : throw new UnexpectedValueException("Missing value : value");
                     $token = new TreasureToken($value);
+                    break;
+                case "item":
+                    $token = new ItemToken($this->itemSerializer->deserialize(
+                        $serializedToken['item'] ?? throw new UnexpectedValueException("Missing value : item")
+                    ));
                     break;
                 default:
                     throw new UnexpectedValueException("Unrecognized token type");

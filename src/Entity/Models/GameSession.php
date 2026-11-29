@@ -115,17 +115,24 @@ class GameSession
         return $this->movesRemaining;
     }
 
+    /** @return list<int> */
+    public function getTurnOrder(): array
+    {
+        $ids = array_map(fn (HeroRecord $h) => $h->getUser()->getId(), $this->heroRecords->toArray());
+        sort ($ids);
+
+        return $ids;
+    }
+
     public function nextUserId(int $userId) : int
     {
-        $userIds = array_map(fn (HeroRecord $h) => $h->getUser()->getId(), $this->heroRecords->toArray());
-        sort($userIds);
-
-        $currentIndex = array_search($userId, $userIds);
+        $order = $this->getTurnOrder();
+        $currentIndex = array_search($userId, $order, true);
 
         if ($currentIndex === false)
-            return $userIds[0];
+            return $order[0];
 
-        return $userIds[($currentIndex + 1) % count($userIds)];
+        return $order[($currentIndex + 1) % count($order)];
     }
 
     public function consumeMove() : void
@@ -146,7 +153,14 @@ class GameSession
     public function enterLootChoice(Item $item) : void
     {
         $this->turnState = TurnState::AwaitingLootChoice;
+        $this->retreatPositionX = null;
+        $this->retreatPositionY = null;
         $this->pendingItemState = $item->serialize();
+    }
+
+    public function getPendingItemState() : ?array
+    {
+        return $this->pendingItemState;
     }
 
     public function getTurnState() : TurnState

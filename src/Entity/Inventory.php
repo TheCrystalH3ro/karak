@@ -9,6 +9,11 @@ use App\Entity\Items\Scroll;
 use App\Entity\Items\Treasure;
 use App\Entity\Items\Weapon;
 use App\Enums\ItemType;
+use App\Exceptions\InvalidDiscardException;
+use App\Exceptions\InventoryFullException;
+use App\Exceptions\MissingKeyException;
+use App\Game\ItemSlot;
+use LogicException;
 
 final class Inventory
 {
@@ -38,50 +43,52 @@ final class Inventory
         $this->treasures = new InventorySection(items: $treasures);
     }
 
-    private function getInventorySection(Item $item) : InventorySection | null
+    private static function typeOf(Item $item): ItemType
     {
-        if ($item instanceof Weapon)
-            return $this->weapons;
+        return match (true) {
+            $item instanceof Weapon => ItemType::Weapons,
+            $item instanceof Scroll => ItemType::Scrolls,
+            $item instanceof Key => ItemType::Keys,
+            $item instanceof Treasure => ItemType::Treasures,
+            default => throw new LogicException('Neznámy typ predmetu : ' . $item::class)
+        };
+    }
 
-        if ($item instanceof Scroll)
-            return $this->scrolls;
+    public static function capacities(): array
+    {
+        return [
+            ItemType::Weapons->toString() => self::MAX_WEAPONS,
+            ItemType::Scrolls->toString() => self::MAX_SCROLLS,
+            ItemType::Keys->toString() => self::MAX_KEYS
+        ];
+    }
 
-        if ($item instanceof Key)
-            return $this->keys;
-
-        if ($item instanceof Treasure)
-            return $this->treasures;
-
-        return null;
+    private function section(ItemType $type) : InventorySection
+    {
+        return match ($type)
+        {
+            ItemType::Weapons => $this->weapons,
+            ItemType::Scrolls => $this->scrolls,
+            ItemType::Keys => $this->keys,
+            ItemType::Treasures => $this->treasures
+        };
     }
 
     public function hasSpaceFor(Item $item) : bool
     {
-        $section = $this->getInventorySection($item);
-
-        if ($section == null)
-            return false;
-
+        $section = $this->section(self::typeOf($item));
         return !$section->isFull();
     }
 
     public function add(Item $item) : void
     {
-        $section = $this->getInventorySection($item);
-
-        if ($section == null)
-            return;
-
+        $section = $this->section(self::typeOf($item));
         $section->add($item);
     }
 
     public function remove(Item $item) : void
     {
-        $section = $this->getInventorySection($item);
-
-        if ($section == null)
-            return;
-
+        $section = $this->section(self::typeOf($item));
         $section->remove($item);
     }
 
@@ -97,5 +104,49 @@ final class Inventory
             ItemType::Keys => $this->keys->getItems(),
             ItemType::Treasures => $this->treasures->getItems()
         };
+    }
+
+    public function getItemAt(ItemType $type, int $index) : ?Item
+    {
+        return $this->getItems($type)[$index] ?? null;
+    }
+
+    public function acquire(Item $incoming, ?ItemSlot $discard = null): ?Item
+    {
+        if ($this->hasSpaceFor($incoming))
+        {
+            $this->add($incoming);
+            return null;
+        }
+
+        if ($discard === null)
+            throw new InventoryFullException();
+
+        $type = self::typeOf($incoming);
+        $outgoing = $discard->type === $type ? $this->getItemAt($type, $discard->index) : null;
+
+        if ($outgoing === null)
+            throw new InvalidDiscardException();
+
+        $this->remove($outgoing);
+        $this->add($incoming);
+
+        return $outgoing;
+    }
+
+    public function openChest(Treasure $loot) : void
+    {
+        $key = $this->getItems(ItemType::Keys)[0] ?? throw new MissingKeyException();
+
+        $this->remove($key);
+        $this->add($loot);
+    }
+
+    public function treasureTotal(): int
+    {
+        return array_sum(array_map(
+            fn (Treasure $t) => $t->getValue(),
+            $this->getItems(ItemType::Treasures)
+        ));
     }
 }

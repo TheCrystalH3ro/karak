@@ -8,15 +8,20 @@ use App\Common\Position;
 use App\Entity\Hero;
 use App\Message\Command\ActionCommand;
 use App\Entity\Models\GameSession;
+use App\Enums\CombatResult;
+use App\Enums\LootOutcome;
 use App\Enums\RejectionReason;
 use App\Enums\TurnState;
 use App\Events\CombatResultEvent;
 use App\Events\DiceRollEvent;
+use App\Events\InventoryChangedEvent;
+use App\Events\TokenChangedEvent;
 use App\Exceptions\InvalidTokenException;
 use App\Game\ActionResult;
 use App\Game\ActionResults\AttackResult;
 use App\Game\Rejection;
 use App\Message\Command\AttackCommand;
+use App\ReadModel\InventoryView;
 use LogicException;
 use Override;
 
@@ -59,18 +64,38 @@ final class ProcessAttackService extends AbstractGameActionService
             return new Rejection(RejectionReason::NotAwaitingAttack);
         }
 
-        $gameSession->endTurnNow();
+        $this->resolveLoot($result, $gameSession, $hero);
 
         $this->updateDungeon($gameSession, $dungeonService);
 
         return $result;
     }
 
+    private function resolveLoot(AttackResult $result, GameSession $gameSession, Hero $hero)
+    {
+        if ($result->drop === null)
+        {
+            $gameSession->endTurnNow();
+            return;
+        }
+
+        if ($hero->getInventory()->hasSpaceFor($result->drop))
+        {
+            $hero->getInventory()->add($result->drop);
+            $result->loot = LootOutcome::Added;
+            $gameSession->endTurnNow();
+            return;
+        }
+
+        $result->loot = LootOutcome::ChoiceRequired;
+        $gameSession->enterLootChoice($result->drop);
+    }
+
     #[Override]
     protected function buildEvents(ActionCommand $command, ActionResult $result, GameSession $gameSession, Hero $hero): array
     {
         /** @var AttackResult $result */
-        return [
+        $events = [
             new DiceRollEvent(
                 sessionId: $command->sessionId,
                 commandId: $command->commandId,
@@ -83,8 +108,19 @@ final class ProcessAttackService extends AbstractGameActionService
                 userId: $command->userId,
                 result: $result->result,
                 heroHealth: $hero->getHealth(),
-                newPosition: $result->newPosition
+                turnState: $gameSession->getTurnState(),
+                newPosition: $result->newPosition,
+                loot: $result->drop,
+                lootOutcome: $result->loot
             )
         ];
+
+        if ($result->result === CombatResult::VICTORY)
+            $events[] = new TokenChangedEvent($command->sessionId, $command->commandId, $hero->getPosition(), null);
+
+        if ($result->loot === LootOutcome::Added)
+            $events[] = new InventoryChangedEvent($command->sessionId, $command->commandId, $command->userId, InventoryView::of($hero->getInventory()));
+
+        return $events;
     }
 }

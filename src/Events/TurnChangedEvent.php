@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Events;
 
+use App\Enums\TurnState;
 use Override;
 
 final class TurnChangedEvent extends GameEvent
@@ -12,6 +13,7 @@ final class TurnChangedEvent extends GameEvent
         int $sessionId,
         string $commandId,
         public readonly int $activeUserId,
+        public readonly TurnState $turnState,
         public readonly int $movesRemaining,
         public readonly int $turnNumber
     )
@@ -30,6 +32,7 @@ final class TurnChangedEvent extends GameEvent
     {
         return [
             'activeUserId' => $this->activeUserId,
+            'turnState' => $this->turnState,
             'movesRemaining' => $this->movesRemaining,
             'turnNumber' => $this->turnNumber
         ];

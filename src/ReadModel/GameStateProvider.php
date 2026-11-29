@@ -5,12 +5,19 @@ declare(strict_types=1);
 namespace App\ReadModel;
 
 use App\Common\Position;
+use App\Entity\Hero;
+use App\Entity\Inventory;
 use App\Entity\Models\GameSession;
+use App\Enums\TurnState;
 use App\Serializer\DungeonSerializer;
+use App\Serializer\InventorySerializer;
 
 final class GameStateProvider
 {
-    public function __construct(private readonly DungeonSerializer $dungeonSerializer)
+    public function __construct(
+        private readonly DungeonSerializer $dungeonSerializer,
+        private readonly InventorySerializer $inventorySerializer
+    )
     {
     }
 
@@ -34,15 +41,19 @@ final class GameStateProvider
 
         foreach ($session->getHeroRecords() as $hero)
         {
+            $inventory = $this->inventorySerializer->deserialize($hero->getInventoryState());
+
             $players[] = [
                 'userId' => $hero->getUser()->getId(),
                 'username' => $hero->getUser()->getUsername(),
                 'position' => $hero->getPosition()->toArray(),
                 'health' => $hero->getHealth(),
-            ];
+                'maxHealth' => Hero::MAX_HEALTH
+            ] + InventoryView::of($inventory);
         }
 
-        usort($players, fn (array $a, array $b) => $a['userId'] <=> $b['userId']);
+        $order = array_flip($session->getTurnOrder());
+        usort($players, fn (array $a, array $b) => $order[$a['userId']] <=> $order[$b['userId']]);
 
         return [
             'sessionId' => $session->getId(),
@@ -55,6 +66,9 @@ final class GameStateProvider
             'turnNumber' => $session->getTurnNumber(),
             'players' => $players,
             'tiles' => $tiles,
+            'turnOrder' => $session->getTurnOrder(),
+            'inventoryCapacity' => Inventory::capacities(),
+            'pendingItem' => $session->getTurnState() === TurnState::AwaitingLootChoice ? $session->getPendingItemState() : null,
         ];
     }
 }

@@ -22,6 +22,7 @@ use App\Repository\HeroRepositoryInterface;
 use App\Repository\ProcessedCommandRepositoryInterface;
 use App\Serializer\DungeonSerializer;
 use App\Serializer\InventorySerializer;
+use App\Serializer\ItemSerializer;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -30,9 +31,10 @@ abstract class AbstractGameActionService
     public function __construct(
         protected readonly MessageBusInterface $bus,
         protected readonly LoggerInterface $logger,
+        protected readonly InventorySerializer $inventorySerializer,
+        protected readonly ItemSerializer $itemSerializer,
         private readonly DungeonServiceFactory $dungeonServiceFactory,
         private readonly DungeonSerializer $dungeonSerializer,
-        private readonly InventorySerializer $inventorySerializer,
         private readonly ProcessedCommandRepositoryInterface $commandRepository,
         private readonly GameSessionRepositoryInterface $gameSessionRepository,
         private readonly HeroRepositoryInterface $heroRepository,
@@ -91,6 +93,7 @@ abstract class AbstractGameActionService
                 $command->sessionId,
                 $command->commandId,
                 $gameSession->getActiveUserId(),
+                $gameSession->getTurnState(),
                 $gameSession->getMovesRemaining(),
                 $gameSession->getTurnNumber()
             );

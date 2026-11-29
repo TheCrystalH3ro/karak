@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use UnexpectedValueException;
+
 enum ItemType
 {
     case Weapons;
@@ -14,5 +16,14 @@ enum ItemType
     function toString() : string
     {
         return strtolower($this->name);
+    }
+
+    public static function fromString(string $key): self
+    {
+        foreach (self::cases() as $case)
+            if ($case->toString() === $key)
+                return $case;
+
+        throw new UnexpectedValueException("Unknown item type: $key");
     }
 }

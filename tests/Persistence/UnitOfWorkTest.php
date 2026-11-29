@@ -17,7 +17,9 @@ use App\Repository\Fake\FakeProcessedCommandRepository;
 use App\Repository\Fake\FakeUserRepository;
 use App\Serializer\DungeonSerializer;
 use App\Serializer\InventorySerializer;
+use App\Serializer\ItemSerializer;
 use App\Service\ProcessMoveService;
+use App\Service\TurnGuard;
 use App\Tests\AbstractRepositoryTestCase;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBus;
@@ -36,7 +38,9 @@ final class UnitOfWorkTest extends AbstractRepositoryTestCase
         $dungeonSerializer = new DungeonSerializer();
         $dungeonServiceFactory = new DungeonServiceFactory($dungeonSerializer, new FakeTileBag(), new FakeTokenBag(), new FakeDice());
 
-        $service = new ProcessMoveService(new MessageBus(), self::getContainer()->get(LoggerInterface::class), $dungeonServiceFactory, $dungeonSerializer, new InventorySerializer(), $commandRepository, $sessionRepository, $heroRepository, $unitOfWork);
+        $itemSerializer = new ItemSerializer();
+
+        $service = new ProcessMoveService(new MessageBus(), self::getContainer()->get(LoggerInterface::class), new InventorySerializer($itemSerializer), $itemSerializer, $dungeonServiceFactory, $dungeonSerializer, $commandRepository, $sessionRepository, $heroRepository, $unitOfWork, new TurnGuard());
 
         $user = $this->fakeUser(userRepository: $userRepository);
         $session = $this->fakeGameSession(activeUserId: $user->getId(), gameSessionRepository: $sessionRepository);
@@ -63,7 +67,9 @@ final class UnitOfWorkTest extends AbstractRepositoryTestCase
         $dungeonSerializer = new DungeonSerializer();
         $dungeonServiceFactory = new DungeonServiceFactory($dungeonSerializer, new FakeTileBag(), new FakeTokenBag(), new FakeDice());
 
-        $service = new ProcessMoveService(new MessageBus(), self::getContainer()->get(LoggerInterface::class), $dungeonServiceFactory, $dungeonSerializer, new InventorySerializer(), $commandRepository, $sessionRepository, $heroRepository, $unitOfWork);
+        $itemSerializer = new ItemSerializer();
+
+        $service = new ProcessMoveService(new MessageBus(), self::getContainer()->get(LoggerInterface::class), new InventorySerializer($itemSerializer), $itemSerializer, $dungeonServiceFactory, $dungeonSerializer, $commandRepository, $sessionRepository, $heroRepository, $unitOfWork, new TurnGuard());
 
         $session = $this->fakeGameSession(gameSessionRepository: $sessionRepository);
         $user = $this->fakeUser(userRepository: $userRepository);
