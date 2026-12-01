@@ -1,0 +1,12 @@
+{
+    "body": {
+        "error": {
+            "code": "validation_failed",
+            "fields": {
+                "password": "This value should not be blank.",
+                "username": "This value should not be blank."
+            }
+        }
+    },
+    "status": 422
+}

@@ -1,0 +1,8 @@
+{
+    "body": {
+        "error": {
+            "code": "token_expired"
+        }
+    },
+    "status": 401
+}

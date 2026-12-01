@@ -1,0 +1,17 @@
+[
+    {
+        "data": {
+            "command": "attack",
+            "commandId": "<uuid>",
+            "eventType": "CommandRejected",
+            "reason": "not_awaiting_attack",
+            "sessionId": 1,
+            "userId": 1
+        },
+        "id": null,
+        "private": true,
+        "topics": [
+            "http://localhost/games/1/users/1"
+        ]
+    }
+]

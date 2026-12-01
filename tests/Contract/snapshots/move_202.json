@@ -1,0 +1,7 @@
+{
+    "body": {
+        "commandId": "<uuid>",
+        "status": "accepted"
+    },
+    "status": 202
+}

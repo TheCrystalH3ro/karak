@@ -1,0 +1,75 @@
+{
+    "body": {
+        "activeUserId": 1,
+        "inventoryCapacity": {
+            "keys": 1,
+            "scrolls": 3,
+            "weapons": 2
+        },
+        "localUserId": 1,
+        "movesRemaining": 4,
+        "pendingItem": {
+            "bonus": 3,
+            "type": "weapon"
+        },
+        "players": [
+            {
+                "health": 5,
+                "inventory": {
+                    "keys": [],
+                    "scrolls": [],
+                    "weapons": []
+                },
+                "maxHealth": 5,
+                "position": {
+                    "x": 0,
+                    "y": 0
+                },
+                "treasure": 0,
+                "userId": 1,
+                "username": "alice"
+            }
+        ],
+        "sessionId": 1,
+        "status": "active",
+        "tiles": [
+            {
+                "position": {
+                    "x": 0,
+                    "y": 0
+                },
+                "tile": {
+                    "exits": [
+                        "North",
+                        "East",
+                        "South",
+                        "West"
+                    ],
+                    "type": "tunnel"
+                },
+                "token": null
+            },
+            {
+                "position": {
+                    "x": -1,
+                    "y": 0
+                },
+                "tile": {
+                    "exits": [
+                        "East",
+                        "West"
+                    ],
+                    "type": "room"
+                },
+                "token": null
+            }
+        ],
+        "turnNumber": 1,
+        "turnOrder": [
+            1
+        ],
+        "turnState": "awaiting_loot_choice",
+        "version": 0
+    },
+    "status": 200
+}

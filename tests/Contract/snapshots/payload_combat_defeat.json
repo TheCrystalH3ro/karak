@@ -1,0 +1,15 @@
+{
+    "commandId": "<uuid>",
+    "eventType": "CombatResult",
+    "heroHealth": 4,
+    "loot": null,
+    "newPosition": {
+        "x": 0,
+        "y": 0
+    },
+    "result": "defeat",
+    "sessionId": 1,
+    "turnState": "normal",
+    "userId": 5,
+    "version": 7
+}

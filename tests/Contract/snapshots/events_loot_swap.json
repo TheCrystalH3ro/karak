@@ -1,0 +1,72 @@
+[
+    {
+        "data": {
+            "commandId": "<uuid>",
+            "eventType": "InventoryChanged",
+            "inventory": {
+                "keys": [],
+                "scrolls": [],
+                "weapons": [
+                    {
+                        "bonus": 2,
+                        "type": "weapon"
+                    },
+                    {
+                        "bonus": 3,
+                        "type": "weapon"
+                    }
+                ]
+            },
+            "sessionId": 1,
+            "treasure": 0,
+            "userId": 1,
+            "version": 5
+        },
+        "id": "urn:karak:1:5",
+        "private": true,
+        "topics": [
+            "http://localhost/games/1"
+        ]
+    },
+    {
+        "data": {
+            "commandId": "<uuid>",
+            "eventType": "TokenChanged",
+            "position": {
+                "x": -1,
+                "y": 0
+            },
+            "sessionId": 1,
+            "token": {
+                "item": {
+                    "bonus": 1,
+                    "type": "weapon"
+                },
+                "type": "item"
+            },
+            "version": 6
+        },
+        "id": "urn:karak:1:6",
+        "private": true,
+        "topics": [
+            "http://localhost/games/1"
+        ]
+    },
+    {
+        "data": {
+            "activeUserId": 1,
+            "commandId": "<uuid>",
+            "eventType": "TurnChanged",
+            "movesRemaining": 4,
+            "sessionId": 1,
+            "turnNumber": 2,
+            "turnState": "normal",
+            "version": 7
+        },
+        "id": "urn:karak:1:7",
+        "private": true,
+        "topics": [
+            "http://localhost/games/1"
+        ]
+    }
+]

@@ -1,0 +1,18 @@
+{
+    "commandId": "<uuid>",
+    "eventType": "CombatResult",
+    "heroHealth": 5,
+    "loot": {
+        "item": {
+            "bonus": 2,
+            "type": "weapon"
+        },
+        "outcome": "choice_required"
+    },
+    "newPosition": null,
+    "result": "victory",
+    "sessionId": 1,
+    "turnState": "awaiting_loot_choice",
+    "userId": 5,
+    "version": 7
+}

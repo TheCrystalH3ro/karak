@@ -1,0 +1,12 @@
+{
+    "body": {
+        "error": {
+            "code": "validation_failed",
+            "fields": {
+                "password": "This value is too short. It should have 8 characters or more.",
+                "username": "This value is too short. It should have 3 characters or more."
+            }
+        }
+    },
+    "status": 422
+}

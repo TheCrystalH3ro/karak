@@ -1,0 +1,110 @@
+{
+    "body": {
+        "activeUserId": 1,
+        "inventoryCapacity": {
+            "keys": 1,
+            "scrolls": 3,
+            "weapons": 2
+        },
+        "localUserId": 1,
+        "movesRemaining": 4,
+        "pendingItem": null,
+        "players": [
+            {
+                "health": 5,
+                "inventory": {
+                    "keys": [],
+                    "scrolls": [],
+                    "weapons": []
+                },
+                "maxHealth": 5,
+                "position": {
+                    "x": 0,
+                    "y": 0
+                },
+                "treasure": 0,
+                "userId": 1,
+                "username": "alice"
+            }
+        ],
+        "sessionId": 1,
+        "status": "active",
+        "tiles": [
+            {
+                "position": {
+                    "x": 0,
+                    "y": 0
+                },
+                "tile": {
+                    "exits": [
+                        "North",
+                        "East",
+                        "South",
+                        "West"
+                    ],
+                    "type": "tunnel"
+                },
+                "token": {
+                    "type": "empty"
+                }
+            },
+            {
+                "position": {
+                    "x": -1,
+                    "y": 0
+                },
+                "tile": {
+                    "exits": [
+                        "East"
+                    ],
+                    "type": "room"
+                },
+                "token": {
+                    "strength": 7,
+                    "type": "monster"
+                }
+            },
+            {
+                "position": {
+                    "x": 1,
+                    "y": 0
+                },
+                "tile": {
+                    "exits": [
+                        "West"
+                    ],
+                    "type": "room"
+                },
+                "token": {
+                    "type": "treasure"
+                }
+            },
+            {
+                "position": {
+                    "x": 0,
+                    "y": 1
+                },
+                "tile": {
+                    "exits": [
+                        "South"
+                    ],
+                    "type": "tunnel"
+                },
+                "token": {
+                    "item": {
+                        "bonus": 1,
+                        "type": "weapon"
+                    },
+                    "type": "item"
+                }
+            }
+        ],
+        "turnNumber": 1,
+        "turnOrder": [
+            1
+        ],
+        "turnState": "normal",
+        "version": 0
+    },
+    "status": 200
+}

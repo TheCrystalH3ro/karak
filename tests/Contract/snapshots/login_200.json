@@ -1,0 +1,6 @@
+{
+    "body": {
+        "token": "<jwt>"
+    },
+    "status": 200
+}

@@ -1,0 +1,8 @@
+{
+    "command": "move",
+    "commandId": "<uuid>",
+    "eventType": "CommandRejected",
+    "reason": "not_your_turn",
+    "sessionId": 1,
+    "userId": 5
+}

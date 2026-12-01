@@ -1,0 +1,59 @@
+[
+    {
+        "data": {
+            "commandId": "<uuid>",
+            "eventType": "DiceRoll",
+            "rolls": [
+                6,
+                6
+            ],
+            "sessionId": 1,
+            "userId": 1,
+            "version": 2
+        },
+        "id": "urn:karak:1:2",
+        "private": true,
+        "topics": [
+            "http://localhost/games/1"
+        ]
+    },
+    {
+        "data": {
+            "commandId": "<uuid>",
+            "eventType": "CombatResult",
+            "heroHealth": 5,
+            "loot": null,
+            "newPosition": {
+                "x": 0,
+                "y": 0
+            },
+            "result": "draw",
+            "sessionId": 1,
+            "turnState": "normal",
+            "userId": 1,
+            "version": 3
+        },
+        "id": "urn:karak:1:3",
+        "private": true,
+        "topics": [
+            "http://localhost/games/1"
+        ]
+    },
+    {
+        "data": {
+            "activeUserId": 1,
+            "commandId": "<uuid>",
+            "eventType": "TurnChanged",
+            "movesRemaining": 4,
+            "sessionId": 1,
+            "turnNumber": 2,
+            "turnState": "normal",
+            "version": 4
+        },
+        "id": "urn:karak:1:4",
+        "private": true,
+        "topics": [
+            "http://localhost/games/1"
+        ]
+    }
+]

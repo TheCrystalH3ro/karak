@@ -1,0 +1,17 @@
+{
+    "commandId": "<uuid>",
+    "eventType": "TokenChanged",
+    "position": {
+        "x": -1,
+        "y": 0
+    },
+    "sessionId": 1,
+    "token": {
+        "item": {
+            "bonus": 1,
+            "type": "weapon"
+        },
+        "type": "item"
+    },
+    "version": 7
+}

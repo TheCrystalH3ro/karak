@@ -1,0 +1,17 @@
+[
+    {
+        "data": {
+            "command": "pickup",
+            "commandId": "<uuid>",
+            "eventType": "CommandRejected",
+            "reason": "invalid_discard",
+            "sessionId": 1,
+            "userId": 1
+        },
+        "id": null,
+        "private": true,
+        "topics": [
+            "http://localhost/games/1/users/1"
+        ]
+    }
+]

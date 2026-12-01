@@ -8,7 +8,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class ItemSlotRequest
 {
-    #[Assert\Choice(['weapons', 'scrolls', 'keys'])]
+    #[Assert\Choice(choices: ['weapons', 'scrolls', 'keys'])]
     public string $type;
 
     #[Assert\PositiveOrZero]

@@ -1,0 +1,41 @@
+[
+    {
+        "data": {
+            "commandId": "<uuid>",
+            "eventType": "PlayerMoved",
+            "movesRemaining": 4,
+            "position": {
+                "x": -1,
+                "y": 0
+            },
+            "sessionId": 1,
+            "tilePlaced": null,
+            "tokenPlaced": null,
+            "turnState": "normal",
+            "userId": 1,
+            "version": 1
+        },
+        "id": "urn:karak:1:1",
+        "private": true,
+        "topics": [
+            "http://localhost/games/1"
+        ]
+    },
+    {
+        "data": {
+            "activeUserId": 2,
+            "commandId": "<uuid>",
+            "eventType": "TurnChanged",
+            "movesRemaining": 4,
+            "sessionId": 1,
+            "turnNumber": 2,
+            "turnState": "normal",
+            "version": 2
+        },
+        "id": "urn:karak:1:2",
+        "private": true,
+        "topics": [
+            "http://localhost/games/1"
+        ]
+    }
+]

@@ -1,0 +1,11 @@
+{
+    "commandId": "<uuid>",
+    "eventType": "DiceRoll",
+    "rolls": [
+        4,
+        6
+    ],
+    "sessionId": 1,
+    "userId": 5,
+    "version": 7
+}

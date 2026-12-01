@@ -1,0 +1,10 @@
+{
+    "activeUserId": 7,
+    "commandId": "<uuid>",
+    "eventType": "TurnChanged",
+    "movesRemaining": 4,
+    "sessionId": 1,
+    "turnNumber": 4,
+    "turnState": "normal",
+    "version": 7
+}

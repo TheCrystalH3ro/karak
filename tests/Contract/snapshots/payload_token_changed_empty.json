@@ -1,0 +1,11 @@
+{
+    "commandId": "<uuid>",
+    "eventType": "TokenChanged",
+    "position": {
+        "x": -1,
+        "y": 0
+    },
+    "sessionId": 1,
+    "token": null,
+    "version": 7
+}

@@ -1,0 +1,102 @@
+{
+    "body": {
+        "activeUserId": 1,
+        "inventoryCapacity": {
+            "keys": 1,
+            "scrolls": 3,
+            "weapons": 2
+        },
+        "localUserId": 2,
+        "movesRemaining": 4,
+        "pendingItem": null,
+        "players": [
+            {
+                "health": 5,
+                "inventory": {
+                    "keys": [
+                        {
+                            "type": "key"
+                        }
+                    ],
+                    "scrolls": [
+                        {
+                            "type": "scroll-health"
+                        }
+                    ],
+                    "weapons": [
+                        {
+                            "bonus": 1,
+                            "type": "weapon"
+                        }
+                    ]
+                },
+                "maxHealth": 5,
+                "position": {
+                    "x": 0,
+                    "y": 0
+                },
+                "treasure": 5,
+                "userId": 1,
+                "username": "alice"
+            },
+            {
+                "health": 3,
+                "inventory": {
+                    "keys": [],
+                    "scrolls": [],
+                    "weapons": []
+                },
+                "maxHealth": 5,
+                "position": {
+                    "x": 0,
+                    "y": 0
+                },
+                "treasure": 0,
+                "userId": 2,
+                "username": "bob"
+            }
+        ],
+        "sessionId": 1,
+        "status": "active",
+        "tiles": [
+            {
+                "position": {
+                    "x": 0,
+                    "y": 0
+                },
+                "tile": {
+                    "exits": [
+                        "North",
+                        "East",
+                        "South",
+                        "West"
+                    ],
+                    "type": "tunnel"
+                },
+                "token": null
+            },
+            {
+                "position": {
+                    "x": -1,
+                    "y": 0
+                },
+                "tile": {
+                    "exits": [
+                        "East",
+                        "West"
+                    ],
+                    "type": "room"
+                },
+                "token": null
+            }
+        ],
+        "turnNumber": 1,
+        "turnOrder": [
+            1,
+            2
+        ],
+        "turnState": "normal",
+        "version": 0
+    },
+    "status": 200
+}

@@ -1,0 +1,12 @@
+{
+    "body": {
+        "hubUrl": "http://localhost:3000/.well-known/mercure",
+        "status": "ok",
+        "token": "<jwt>",
+        "topics": [
+            "http://localhost/games/1",
+            "http://localhost/games/1/users/1"
+        ]
+    },
+    "status": 200
+}

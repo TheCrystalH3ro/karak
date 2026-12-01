@@ -32,11 +32,11 @@ final class ApiExceptionListener
             return;
 
         $e = $event->getThrowable();
-        $detail = $this->debug ? $e->getMessage() : null;
+        $detail = $this->debug && !$e instanceof ApiException ? $e->getMessage() : null;
 
         $event->setResponse(match(true)
         {
-            $e instanceof ApiException => $this->responses->build($e->errorCode, $e->status, $e->fields, $detail),
+            $e instanceof ApiException => $this->responses->build($e->errorCode, $e->status, $e->fields),
             $e instanceof HttpExceptionInterface && $e->getPrevious() instanceof ValidationFailedException => $this->responses->create(ErrorCode::ValidationFailed, $this->fieldsFrom($e->getPrevious())),
             $e instanceof HttpExceptionInterface => $this->responses->create(ErrorCode::fromHttpStatus($e->getStatusCode()), message: $detail),
             $e instanceof AuthenticationException => $this->responses->create(ErrorCode::Unauthorized),

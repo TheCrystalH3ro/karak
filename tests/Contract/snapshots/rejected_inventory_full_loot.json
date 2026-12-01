@@ -1,0 +1,17 @@
+[
+    {
+        "data": {
+            "command": "resolve_loot",
+            "commandId": "<uuid>",
+            "eventType": "CommandRejected",
+            "reason": "inventory_full",
+            "sessionId": 1,
+            "userId": 1
+        },
+        "id": null,
+        "private": true,
+        "topics": [
+            "http://localhost/games/1/users/1"
+        ]
+    }
+]

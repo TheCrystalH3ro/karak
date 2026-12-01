@@ -41,7 +41,7 @@ class PlayerMovedEvent extends GameEvent
             'turnState' => $this->turnState->value,
             'movesRemaining' => $this->movesRemaining,
             'tilePlaced' => $this->tilePlaced?->serialize(),
-            'tokenPlaced' => $this->tokenPlaced?->serialize()
+            'tokenPlaced' => $this->tokenPlaced?->toPublicArray()
         ];
     }
 }

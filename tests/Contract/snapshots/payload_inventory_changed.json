@@ -1,0 +1,22 @@
+{
+    "commandId": "<uuid>",
+    "eventType": "InventoryChanged",
+    "inventory": {
+        "keys": [
+            {
+                "type": "key"
+            }
+        ],
+        "scrolls": [],
+        "weapons": [
+            {
+                "bonus": 1,
+                "type": "weapon"
+            }
+        ]
+    },
+    "sessionId": 1,
+    "treasure": 3,
+    "userId": 5,
+    "version": 7
+}

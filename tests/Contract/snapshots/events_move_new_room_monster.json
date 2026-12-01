@@ -1,0 +1,32 @@
+[
+    {
+        "data": {
+            "commandId": "<uuid>",
+            "eventType": "PlayerMoved",
+            "movesRemaining": 3,
+            "position": {
+                "x": -1,
+                "y": 0
+            },
+            "sessionId": 1,
+            "tilePlaced": {
+                "exits": [
+                    "East"
+                ],
+                "type": "room"
+            },
+            "tokenPlaced": {
+                "strength": 10,
+                "type": "monster"
+            },
+            "turnState": "awaiting_attack",
+            "userId": 1,
+            "version": 1
+        },
+        "id": "urn:karak:1:1",
+        "private": true,
+        "topics": [
+            "http://localhost/games/1"
+        ]
+    }
+]

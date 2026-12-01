@@ -1,0 +1,24 @@
+{
+    "commandId": "<uuid>",
+    "eventType": "PlayerMoved",
+    "movesRemaining": 3,
+    "position": {
+        "x": -1,
+        "y": 0
+    },
+    "sessionId": 1,
+    "tilePlaced": {
+        "exits": [
+            "East",
+            "North"
+        ],
+        "type": "room"
+    },
+    "tokenPlaced": {
+        "strength": 9,
+        "type": "monster"
+    },
+    "turnState": "awaiting_attack",
+    "userId": 5,
+    "version": 7
+}

@@ -1,0 +1,11 @@
+{
+    "body": {
+        "error": {
+            "code": "validation_failed",
+            "fields": {
+                "direction": "The value you selected is not a valid choice."
+            }
+        }
+    },
+    "status": 422
+}

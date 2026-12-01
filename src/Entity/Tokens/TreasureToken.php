@@ -44,6 +44,8 @@ readonly class TreasureToken implements Token
     #[Override]
     public function toPublicArray(): array
     {
-        return $this->serialize();
+        return [
+            "type" => $this->getTypeName()
+        ];
     }
 }

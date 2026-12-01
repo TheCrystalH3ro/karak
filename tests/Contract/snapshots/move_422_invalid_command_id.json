@@ -1,0 +1,11 @@
+{
+    "body": {
+        "error": {
+            "code": "validation_failed",
+            "fields": {
+                "commandId": "Must be a valid UUID"
+            }
+        }
+    },
+    "status": 422
+}

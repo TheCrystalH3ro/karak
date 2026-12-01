@@ -1,0 +1,15 @@
+{
+    "commandId": "<uuid>",
+    "eventType": "PlayerMoved",
+    "movesRemaining": 3,
+    "position": {
+        "x": -1,
+        "y": 0
+    },
+    "sessionId": 1,
+    "tilePlaced": null,
+    "tokenPlaced": null,
+    "turnState": "normal",
+    "userId": 5,
+    "version": 7
+}
