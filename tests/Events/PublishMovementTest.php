@@ -8,8 +8,11 @@ use App\Common\Position;
 use App\Entity\Tiles\TunnelTile;
 use App\Entity\Tokens\MonsterToken;
 use App\Enums\Direction;
+use App\Enums\TurnState;
+use App\EventHandler\PublishGameEventHandler;
 use App\EventHandler\PublishPlayerMovedHandler;
 use App\Events\PlayerMovedEvent;
+use App\Logger\FakeLogger;
 use App\Mercure\FakeHub;
 use App\Mercure\GameSessionTopicResolver;
 use PHPUnit\Framework\TestCase;
@@ -21,13 +24,16 @@ final class PublishMovementTest extends TestCase
         $hub = new FakeHub("http://localhost:3000/.well-known/mercure");
         $topicResolver = new GameSessionTopicResolver("http://localhost/games");
 
-        $handler = new PublishPlayerMovedHandler($hub, $topicResolver);
+        $handler = new PublishGameEventHandler($hub, $topicResolver, new FakeLogger());
 
         $event = new PlayerMovedEvent(
-            userId: 5,
             sessionId: 42,
+            commandId: "cmd",
+            userId: 5,
             from: new Position(0, 0),
-            to: new Position(-1, 0)
+            to: new Position(-1, 0),
+            turnState: TurnState::Normal,
+            movesRemaining: 4,
         );
 
         $handler($event);
@@ -43,13 +49,16 @@ final class PublishMovementTest extends TestCase
         $hub = new FakeHub("http://localhost:3000/.well-known/mercure");
         $topicResolver = new GameSessionTopicResolver("http://localhost/games");
 
-        $handler = new PublishPlayerMovedHandler($hub, $topicResolver);
+        $handler = new PublishGameEventHandler($hub, $topicResolver, new FakeLogger());
 
         $event = new PlayerMovedEvent(
-            userId: 5,
             sessionId: 42,
+            commandId: "cmd",
+            userId: 5,
             from: new Position(0, 0),
-            to: new Position(-1, 0)
+            to: new Position(-1, 0),
+            turnState: TurnState::Normal,
+            movesRemaining: 4,
         );
 
         $handler($event);
@@ -68,13 +77,16 @@ final class PublishMovementTest extends TestCase
         $hub = new FakeHub("http://localhost:3000/.well-known/mercure");
         $topicResolver = new GameSessionTopicResolver("http://localhost/games");
 
-        $handler = new PublishPlayerMovedHandler($hub, $topicResolver);
+        $handler = new PublishGameEventHandler($hub, $topicResolver, new FakeLogger());
 
         $event = new PlayerMovedEvent(
-            userId: 5,
             sessionId: 42,
+            commandId: "cmd",
+            userId: 5,
             from: new Position(0, 0),
             to: new Position(-1, 0),
+            turnState: TurnState::Normal,
+            movesRemaining: 4,
             tilePlaced: new TunnelTile([Direction::East]),
             tokenPlaced: new MonsterToken(5)
         );

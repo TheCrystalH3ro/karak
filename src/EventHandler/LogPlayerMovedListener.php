@@ -10,6 +10,7 @@ use App\Entity\Models\User;
 use App\Entity\Token;
 use App\Events\PlayerMovedEvent;
 use App\Repository\UserRepositoryInterface;
+use App\Shared\Infrastructure\Inbox\IdempotentConsumer;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -17,6 +18,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 final class LogPlayerMovedListener
 {
     public function __construct(
+        private readonly IdempotentConsumer $inbox,
         private readonly LoggerInterface $logger,
         private readonly UserRepositoryInterface $userRepository,
     ) {
@@ -24,12 +26,15 @@ final class LogPlayerMovedListener
 
     public function __invoke(PlayerMovedEvent $event)
     {
-        $user = $this->userRepository->get($event->userId);
+        $this->inbox->once('log.moves', $event->eventId, function () use ($event): void
+        {
+            $user = $this->userRepository->get($event->userId);
 
-        if ($user === null)
-            return;
+            if ($user === null)
+                return;
 
-        $this->log($event->sessionId, $user, $event->from, $event->to, $event->tilePlaced, $event->tokenPlaced);
+            $this->log($event->sessionId, $user, $event->from, $event->to, $event->tilePlaced, $event->tokenPlaced);
+        });
     }
 
     private function log(int $sessionId, User $user, Position $from, Position $to, ?DungeonTile $tilePlaced, ?Token $tokenPlaced)

@@ -6,7 +6,9 @@ namespace App\Tests\Service;
 
 use App\Common\Position;
 use App\Enums\Direction;
+use App\Enums\RejectionReason;
 use App\Enums\TurnState;
+use App\Events\CommandRejectedEvent;
 use App\Events\PlayerMovedEvent;
 use App\Game\FakeTileBag;
 use App\Game\FakeTokenBag;
@@ -21,18 +23,17 @@ final class ProcessMoveTest extends AbstractRepositoryTestCase
     {
         $user = $this->fakeUser();
         $gameSession = $this->fakeGameSession(activeUserId: $user->getId());
-        $heroRecord = $this->fakeHeroRecord($gameSession, $user);
+        $this->fakeHeroRecord($gameSession, $user);
 
         $service = self::getContainer()->get(ProcessMoveService::class);
 
         $service->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
 
-        $transport = self::getContainer()->get('messenger.transport.async');
-        $messages = $transport->get();
+        $events = $this->relayedEvents();
 
-        self::assertCount(1, $messages);
+        self::assertCount(1, $events);
 
-        $event = $messages[0]->getMessage();
+        $event = $events[0];
 
         self::assertInstanceOf(PlayerMovedEvent::class, $event);
 
@@ -45,22 +46,32 @@ final class ProcessMoveTest extends AbstractRepositoryTestCase
         self::assertEquals(new Position(-1, 0), $event->to);
         self::assertEquals($tileBag->draw(Direction::East), $event->tilePlaced);
         self::assertEquals($tokenBag->draw(), $event->tokenPlaced);
+        self::assertEquals(TurnState::AwaitingAttack, $event->turnState);
+        self::assertEquals(3, $event->movesRemaining);
+        self::assertEquals(1, $event->getVersion());
     }
 
-    public function testEventNotDispatchedOnInvalidMove() : void
+    public function testBlockedMoveIsRejected() : void
     {
         $user = $this->fakeUser();
         $gameSession = $this->fakeGameSession(activeUserId: $user->getId());
-        $heroRecord = $this->fakeHeroRecord($gameSession, $user);
+        $this->fakeHeroRecord($gameSession, $user);
 
         $service = self::getContainer()->get(ProcessMoveService::class);
 
         $service->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::East));
 
-        $transport = self::getContainer()->get('messenger.transport.async');
-        $messages = $transport->get();
+        $events = $this->relayedEvents();
 
-        self::assertCount(0, $messages);
+        self::assertCount(1, $events);
+
+        $event = $events[0];
+
+        self::assertInstanceOf(CommandRejectedEvent::class, $event);
+        self::assertSame(RejectionReason::MovementBlocked, $event->reason);
+        self::assertSame('move', $event->command);
+        self::assertSame($user->getId(), $event->userId);
+        self::assertNull($event->getVersion());
     }
 
     public function testMoveConsumed() : void
@@ -71,7 +82,7 @@ final class ProcessMoveTest extends AbstractRepositoryTestCase
 
         $this->fakeHeroRecord($gameSession, $user);
 
-        $oldState = $gameSession->getDungeonState();
+        $gameSession->getDungeonState();
 
         $service = self::getContainer()->get(ProcessMoveService::class);
 
@@ -83,16 +94,15 @@ final class ProcessMoveTest extends AbstractRepositoryTestCase
         self::assertNotEquals(TurnState::AwaitingAttack, $gameSession->getTurnState());
     }
 
-    public function testNotUsersTurn() : void
+    public function testNotUsersTurnIsRejectedAndNothingChanges() : void
     {
         $userA = $this->fakeUser("John");
-        $this->fakeUser("Pete");
         $userB = $this->fakeUser("Bob");
 
         $gameSession = $this->fakeGameSession([], $userA->getId());
 
-        $heroRecordA = $this->fakeHeroRecord($gameSession, $userA);
-        $heroRecordB = $this->fakeHeroRecord($gameSession, $userB);
+        $this->fakeHeroRecord($gameSession, $userA);
+        $this->fakeHeroRecord($gameSession, $userB);
 
         $oldState = $gameSession->getDungeonState();
 
@@ -102,8 +112,14 @@ final class ProcessMoveTest extends AbstractRepositoryTestCase
 
         $found = $this->gameSessionRepository->get($gameSession->getId());
 
-        self::assertEquals($userA->getId(), $found->getActiveUserId());
+        self::assertSame($userA->getId(), $found->getActiveUserId());
         self::assertEquals($oldState, $found->getDungeonState());
+        self::assertSame(0, $found->getStateVersion());
+
+        $event = $this->relayedEvents()[0];
+
+        self::assertInstanceOf(CommandRejectedEvent::class, $event);
+        self::assertSame(RejectionReason::NotYourTurn, $event->reason);
     }
 
     public function testInvalidMoveWontSave() : void

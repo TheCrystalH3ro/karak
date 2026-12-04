@@ -11,6 +11,8 @@ use App\Enums\Direction;
 use App\Enums\TurnState;
 use App\Events\CombatResultEvent;
 use App\Events\DiceRollEvent;
+use App\Events\GameEvent;
+use App\Events\TurnChangedEvent;
 use App\Message\Command\AttackCommand;
 use App\Message\Command\MoveCommand;
 use App\Service\ProcessAttackService;
@@ -212,27 +214,31 @@ final class ProcessAttackTest extends AbstractRepositoryTestCase
         $moveService->execute(new MoveCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId(), Direction::West));
         $attackService->execute(new AttackCommand(Uuid::v4()->toRfc4122(), $gameSession->getId(), $user->getId()));
 
-        $transport = self::getContainer()->get('messenger.transport.async');
-        $messages = $transport->get();
+        $events = $this->relayedEvents();
 
-        self::assertCount(3, $messages);
+        self::assertSame(
+            ['PlayerMoved', 'DiceRoll', 'CombatResult', 'TurnChanged'],
+            array_map(fn (GameEvent $e) => $e->getEventType(), $events)
+        );
 
-        $diceEvent = $messages[1]->getMessage();
+        self::assertSame([1, 2, 3, 4], array_map(fn (GameEvent $e) => $e->getVersion(), $events));
 
-        self::assertInstanceOf(DiceRollEvent::class, $diceEvent);
+        [, $dice, $combat, $turn] = $events;
 
-        self::assertEquals($user->getId(), $diceEvent->userId);
-        self::assertEquals($gameSession->getId(), $diceEvent->sessionId);
-        self::assertCount(2, $diceEvent->rolls);
+        self::assertInstanceOf(DiceRollEvent::class, $dice);
+        self::assertEquals($user->getId(), $dice->userId);
+        self::assertEquals($gameSession->getId(), $dice->sessionId);
+        self::assertCount(2, $dice->rolls);
 
-        $combatEvent = $messages[2]->getMessage();
+        self::assertInstanceOf(CombatResultEvent::class, $combat);
+        self::assertEquals(CombatResult::DEFEAT, $combat->result);
+        self::assertEquals(new Position(0, 0), $combat->newPosition);
+        self::assertSame(4, $combat->heroHealth);
+        self::assertSame(TurnState::Normal, $combat->turnState);
+        self::assertNull($combat->loot);
 
-        self::assertInstanceOf(CombatResultEvent::class, $combatEvent);
-
-        self::assertEquals($user->getId(), $combatEvent->userId);
-        self::assertEquals($gameSession->getId(), $combatEvent->sessionId);
-        self::assertEquals(CombatResult::DEFEAT, $combatEvent->result);
-        self::assertNotNull($combatEvent->newPosition);
-        self::assertEquals(new Position(0, 0), $combatEvent->newPosition);
+        self::assertInstanceOf(TurnChangedEvent::class, $turn);
+        self::assertSame($user->getId(), $turn->activeUserId);
+        self::assertSame(2, $turn->turnNumber);
     }
 }

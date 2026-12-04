@@ -11,6 +11,8 @@ use App\Entity\Tiles\TunnelTile;
 use App\Entity\Tokens\MonsterToken;
 use App\Enums\Direction;
 use App\Enums\GameState;
+use App\Events\GameEvent;
+use App\Game\Infrastructure\Outbox\OutboxRelay;
 use App\Records\DungeonRecord;
 use App\Repository\GameSessionRepositoryInterface;
 use App\Repository\HeroRepositoryInterface;
@@ -20,6 +22,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Override;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\Envelope;
 
 abstract class AbstractRepositoryTestCase extends KernelTestCase
 {
@@ -30,6 +33,36 @@ abstract class AbstractRepositoryTestCase extends KernelTestCase
     protected HeroRepositoryInterface $heroRepository;
     protected UserRepositoryInterface $userRepository;
     protected GameSessionRepositoryInterface $gameSessionRepository;
+
+    #[Override]
+    protected function setUp(): void
+    {
+        self::bootKernel();
+
+        $this->em = self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+
+        $this->serializer = self::getContainer()->get(DungeonSerializer::class);
+
+        $this->heroRepository = self::getContainer()->get(HeroRepositoryInterface::class);
+        $this->userRepository = self::getContainer()->get(UserRepositoryInterface::class);
+        $this->gameSessionRepository = self::getContainer()->get(GameSessionRepositoryInterface::class);
+
+        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
+        $schemaTool = new SchemaTool($this->em);
+        $schemaTool->createSchema($metadata);
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
+
+        $schemaTool = new SchemaTool($this->em);
+
+        $schemaTool->dropSchema($metadata);
+
+        parent::tearDown();
+    }
 
     protected function fakeGameSession(array $dungeonState = [], int $activeUserId = 1, GameState $status = GameState::Active, ?GameSessionRepositoryInterface $gameSessionRepository = null) : GameSession
     {
@@ -120,33 +153,14 @@ abstract class AbstractRepositoryTestCase extends KernelTestCase
         return $heroRecord;
     }
 
-    #[Override]
-    protected function setUp(): void
+    /** @return list<GameEvent> */
+    protected function relayedEvents(): array
     {
-        self::bootKernel();
+        self::getContainer()->get(OutboxRelay::class)->publishPending(1000);
 
-        $this->em = self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
-
-        $this->serializer = self::getContainer()->get(DungeonSerializer::class);
-
-        $this->heroRepository = self::getContainer()->get(HeroRepositoryInterface::class);
-        $this->userRepository = self::getContainer()->get(UserRepositoryInterface::class);
-        $this->gameSessionRepository = self::getContainer()->get(GameSessionRepositoryInterface::class);
-
-        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
-        $schemaTool = new SchemaTool($this->em);
-        $schemaTool->createSchema($metadata);
-    }
-
-    #[Override]
-    protected function tearDown(): void
-    {
-        $metadata = $this->em->getMetadataFactory()->getAllMetadata();
-
-        $schemaTool = new SchemaTool($this->em);
-
-        $schemaTool->dropSchema($metadata);
-
-        parent::tearDown();
+        return array_map(
+            fn (Envelope $envelope) => $envelope->getMessage(),
+            [...self::getContainer()->get('messenger.transport.realtime')->get()]
+        );
     }
 }

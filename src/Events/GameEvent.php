@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Events;
 
 use LogicException;
+use Symfony\Component\Uid\Uuid;
 
 abstract class GameEvent
 {
+    public readonly string $eventId;
+
     private ?int $version = null;
 
     public function __construct(
@@ -15,6 +18,7 @@ abstract class GameEvent
         public readonly string $commandId
     )
     {
+        $this->eventId = Uuid::v4()->toRfc4122();
     }
 
     abstract public function getEventType(): string;

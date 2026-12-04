@@ -74,9 +74,10 @@ final class AuthControllerTest extends AbstractWebRequestTestCase
 
         $response = json_decode($this->client->getResponse()->getContent(), true);
 
-        self::assertArrayHasKey('errors', $response);
-        self::assertArrayHasKey("username", $response['errors']);
-        self::assertArrayHasKey("password", $response['errors']);
+        self::assertArrayHasKey('error', $response);
+        self::assertArrayHasKey('fields', $response['error']);
+        self::assertArrayHasKey("username", $response['error']['fields']);
+        self::assertArrayHasKey("password", $response['error']['fields']);
     }
 
     public function testShorterThanMinReturnsValidationError() : void
@@ -90,9 +91,10 @@ final class AuthControllerTest extends AbstractWebRequestTestCase
 
         $response = json_decode($this->client->getResponse()->getContent(), true);
 
-        self::assertArrayHasKey('errors', $response);
-        self::assertArrayHasKey("username", $response['errors']);
-        self::assertArrayHasKey("password", $response['errors']);
+        self::assertArrayHasKey('error', $response);
+        self::assertArrayHasKey('fields', $response['error']);
+        self::assertArrayHasKey("username", $response['error']['fields']);
+        self::assertArrayHasKey("password", $response['error']['fields']);
     }
 
     public function testLogin() : void

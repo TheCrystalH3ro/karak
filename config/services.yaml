@@ -21,21 +21,36 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
-    App\Persistence\UnitOfWorkInterface: '@App\Persistence\Doctrine\DoctrineUnitOfWork'
-    App\Repository\HeroRepositoryInterface: '@App\Repository\Doctrine\DoctrineHeroRepository'
-    App\Repository\GameSessionRepositoryInterface: '@App\Repository\Doctrine\DoctrineGameSessionRepository'
-    App\Repository\UserRepositoryInterface: '@App\Repository\Doctrine\DoctrineUserRepository'
-    App\Repository\ProcessedCommandRepositoryInterface: '@App\Repository\Doctrine\DoctrineProcessedCommandRepository'
-    Symfony\Component\Mercure\Jwt\TokenFactoryInterface: '@mercure.hub.default.jwt.factory'
+    App\Game\Application\Port\EventOutbox: '@App\Game\Infrastructure\Outbox\DoctrineEventOutbox'
+    App\Game\Application\Port\EventBus: '@App\Game\Infrastructure\Messaging\MessengerEventBus'
 
-    Random\Randomizer: ~
+    App\Game\Infrastructure\Outbox\OutboxEventSerializer: '@App\Game\Infrastructure\Outbox\PhpOutboxEventSerializer'
 
     App\Game\Dice: '@App\Game\Random\RandomDice'
     App\Game\TileBag: '@App\Game\Random\RandomTileBag'
     App\Game\TokenBag: '@App\Game\Random\CatalogTokenBag'
+
+    App\Persistence\UnitOfWorkInterface: '@App\Persistence\Doctrine\DoctrineUnitOfWork'
+
+    App\Repository\HeroRepositoryInterface: '@App\Repository\Doctrine\DoctrineHeroRepository'
+    App\Repository\GameSessionRepositoryInterface: '@App\Repository\Doctrine\DoctrineGameSessionRepository'
+    App\Repository\UserRepositoryInterface: '@App\Repository\Doctrine\DoctrineUserRepository'
+    App\Repository\ProcessedCommandRepositoryInterface: '@App\Repository\Doctrine\DoctrineProcessedCommandRepository'
+
+    App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
+
+    Random\Randomizer: ~
+
+    Symfony\Component\Mercure\Jwt\TokenFactoryInterface: '@mercure.hub.default.jwt.factory'
 
 when@test:
     services:
         App\Game\Dice: '@App\Game\FakeDice'
         App\Game\TileBag: '@App\Game\FakeTileBag'
         App\Game\TokenBag: '@App\Game\FakeTokenBag'
+        App\Mercure\FakeHub:
+            arguments: ['http://localhost:3000/.well-known/mercure']
+        Symfony\Component\Mercure\HubInterface: '@App\Mercure\FakeHub'
+        App\Game\Infrastructure\Outbox\OutboxRelay:
+            autowire: true
+            public: true

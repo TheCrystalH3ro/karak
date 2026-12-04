@@ -32,7 +32,7 @@ final class MercureSubscribeTest extends AbstractWebRequestTestCase
         $mercureClaim = $parsedToken->claims()->get('mercure');
 
         self::assertEquals(
-            ["http://localhost/games/{$session->getId()}"],
+            ["http://localhost/games/{$session->getId()}", "http://localhost/games/{$session->getId()}/users/{$user->getId()}"],
             $mercureClaim['subscribe']
         );
     }

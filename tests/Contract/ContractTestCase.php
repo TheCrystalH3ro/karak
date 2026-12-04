@@ -14,9 +14,8 @@ use App\Entity\Models\User;
 use App\Entity\Tiles\RoomTile;
 use App\Entity\Tiles\TunnelTile;
 use App\Enums\Direction;
-use App\EventHandler\PublishGameEventHandler;
+use App\Game\Infrastructure\Outbox\OutboxRelay;
 use App\Mercure\FakeHub;
-use App\Mercure\GameSessionTopicResolver;
 use App\Records\DungeonRecord;
 use App\Serializer\DungeonSerializer;
 use App\Serializer\InventorySerializer;
@@ -24,7 +23,7 @@ use App\Tests\AbstractWebRequestTestCase;
 use InvalidArgumentException;
 use Override;
 use PHPUnit\Framework\Assert;
-use Psr\Log\NullLogger;
+use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
@@ -156,22 +155,6 @@ abstract class ContractTestCase extends AbstractWebRequestTestCase
         self::getContainer()->get(MessageBusInterface::class)->dispatch($command);
     }
 
-    protected function drainCommands(): int
-    {
-        $transport = $this->transport();
-        $bus = self::getContainer()->get(MessageBusInterface::class);
-        $handled = 0;
-
-        foreach ($transport->get() as $envelope)
-        {
-            $bus->dispatch($envelope->with(new ReceivedStamp('async')));
-            $transport->ack($envelope);
-            $handled++;
-        }
-
-        return $handled;
-    }
-
     protected function act(User $user, string $path, array $body = []): array
     {
         $this->authRequest($user, 'POST', $path, $body);
@@ -181,22 +164,43 @@ abstract class ContractTestCase extends AbstractWebRequestTestCase
         return $this->publishedUpdates();
     }
 
+    protected function drainTransport(string $name): int
+    {
+        $transport = self::getContainer()->get("messenger.transport.$name");
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $handled = 0;
+
+        foreach ($transport->get() as $envelope)
+        {
+            $bus->dispatch($envelope->with(new ReceivedStamp($name)));
+            $transport->ack($envelope);
+            $handled++;
+        }
+
+        return $handled;
+    }
+
+    protected function drainCommands(): int
+    {
+        return $this->drainTransport('async');
+    }
+
     /**
      * @return list<array{topics: list<string>, private: bool, id: ?string, data: array<mixed>}>
      */
     protected function publishedUpdates(): array
     {
-        $hub = new FakeHub('http://localhost:3000/.well-known/mercure');
-        $handler = new PublishGameEventHandler($hub, self::getContainer()->get(GameSessionTopicResolver::class), new NullLogger());
-        $transport = $this->transport("realtime");
+        $container = self::getContainer();
 
-        foreach ($transport->get() as $envelope)
-        {
-            $handler($envelope->getMessage());
-            $transport->ack($envelope);
-        }
+        $container->get(OutboxRelay::class)->publishPending(1000);
+        $this->drainTransport('realtime');
 
-        $updates = $hub->getPublished();
+        $hub = $container->get(HubInterface::class);
+        Assert::assertInstanceOf(FakeHub::class, $hub, 'when@test: HubInterface musí byť naviazaný na App\Mercure\FakeHub.');
+
+        $all = $hub->getPublished();
+        $updates = array_slice($all, $this->seenUpdates);
+        $this->seenUpdates = count($all);
 
         $described = array_map(static fn (Update $u) => [
             'topics' => $u->getTopics(),

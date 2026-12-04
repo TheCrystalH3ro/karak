@@ -14,6 +14,7 @@ use App\Events\GameEvent;
 use App\Events\TurnChangedEvent;
 use App\Factory\DungeonServiceFactory;
 use App\Game\ActionResult;
+use App\Game\Application\Port\EventOutbox;
 use App\Game\Rejection;
 use App\Message\Command\ActionCommand;
 use App\Persistence\UnitOfWorkInterface;
@@ -24,12 +25,11 @@ use App\Serializer\DungeonSerializer;
 use App\Serializer\InventorySerializer;
 use App\Serializer\ItemSerializer;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Messenger\MessageBusInterface;
 
 abstract class AbstractGameActionService
 {
     public function __construct(
-        protected readonly MessageBusInterface $bus,
+        protected readonly EventOutbox $outbox,
         protected readonly LoggerInterface $logger,
         protected readonly InventorySerializer $inventorySerializer,
         protected readonly ItemSerializer $itemSerializer,
@@ -99,8 +99,6 @@ abstract class AbstractGameActionService
             );
         }
 
-        $this->logger->debug('Stamping events');
-
         $this->stampEvents($events, $gameSession);
 
         $inventoryState = $this->inventorySerializer->serialize($hero->getInventory());
@@ -111,20 +109,23 @@ abstract class AbstractGameActionService
         $this->heroRepository->persist($heroRecord);
         $this->commandRepository->persist(new ProcessedCommand($command->commandId));
 
-        $this->unitOfWork->commit();
+        foreach($events as $event)
+            $this->outbox->append($event);
 
-        $this->dispatchEvents($events);
+        $this->unitOfWork->commit();
     }
 
     private function reject(ActionCommand $command, RejectionReason $reason): void
     {
-        $this->bus->dispatch(new CommandRejectedEvent(
+        $this->outbox->append(new CommandRejectedEvent(
             $command->sessionId,
             $command->commandId,
             $command->userId,
             $command->name(),
             $reason
         ));
+
+        $this->unitOfWork->commit();
     }
 
     /** @param list<GameEvent> $events  */
@@ -133,24 +134,6 @@ abstract class AbstractGameActionService
         foreach($events as $event)
         {
             $event->stamp($gameSession->nextVersion());
-        }
-    }
-
-    /** @param list<GameEvent> $events  */
-    private function dispatchEvents(array $events)
-    {
-        $this->logger->debug('Starting event dispatch...');
-        foreach ($events as $event)
-        {
-            try {
-                $this->logger->debug('Dispatching event: {type}', ['type' => $event->getEventType()]);
-                $this->bus->dispatch($event);
-            } catch (\Throwable $e) {
-                $this->logger->critical(
-                    'Event {type} sa po commite nepodarilo odoslať, klienti musia načítať /state.',
-                    ['type' => $event->getEventType(), 'commandId' => $event->commandId, 'exception' => $e]
-                );
-            }
         }
     }
 
