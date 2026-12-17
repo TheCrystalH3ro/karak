@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Outbox;
 
-use App\Enums\TurnState;
-use App\Events\GameEvent;
-use App\Events\TurnChangedEvent;
+use App\Game\Application\Event\GameEvent;
+use App\Game\Application\Event\TurnChangedEvent;
+use App\Game\Domain\Turn\TurnState;
 use App\Game\Infrastructure\Outbox\DoctrineEventOutbox;
 use App\Game\Infrastructure\Outbox\OutboxMessage;
 use App\Game\Infrastructure\Outbox\OutboxMessageRepository;
 use App\Game\Infrastructure\Outbox\OutboxRelay;
 use App\Game\Infrastructure\Outbox\PhpOutboxEventSerializer;
-use App\Persistence\UnitOfWorkInterface;
+use App\Game\Infrastructure\Persistence\UnitOfWorkInterface;
 use App\Shared\Infrastructure\SystemClock;
 use App\Tests\AbstractRepositoryTestCase;
 use Doctrine\ORM\EntityManagerInterface;
@@ -70,7 +70,7 @@ final class OutboxRelayTest extends AbstractRepositoryTestCase
 
     private function versions(): array
     {
-        return array_map(fn (GameEvent $e) => $e->getVersion(), $this->bus->dispatched);
+        return array_map(fn (GameEvent $e) => $e->version(), $this->bus->dispatched);
     }
 
     public function testDispatchesInOrderAndMarksPublished(): void
@@ -97,14 +97,14 @@ final class OutboxRelayTest extends AbstractRepositoryTestCase
 
         self::assertSame(
             [[2, 1], [1, 1], [1, 2]],
-            array_map(fn (GameEvent $e) => [$e->sessionId, $e->getVersion()], $this->bus->dispatched)
+            array_map(fn (GameEvent $e) => [$e->sessionId, $e->version()], $this->bus->dispatched)
         );
     }
 
     public function testPermanentlyFailedMessageDoesNotBlockLaterOnes(): void
     {
         $this->append($this->event(1, 1), $this->event(1, 2));
-        $this->bus->failWhen = fn (GameEvent $e) => $e->getVersion() === 1;
+        $this->bus->failWhen = fn (GameEvent $e) => $e->version() === 1;
 
         for ($i = 0; $i < OutboxRelay::MAX_ATTEMPTS; $i++)
         {

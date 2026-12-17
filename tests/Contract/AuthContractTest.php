@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Contract;
 
-use App\Entity\Models\User;
+use App\Identity\User;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 
@@ -61,7 +61,7 @@ final class AuthContractTest extends ContractTestCase
         self::assertSame(['token'], array_keys($body));
 
         $claims = self::getContainer()->get(JWTTokenManagerInterface::class)->parse($body['token']);
-        self::assertSame($this->userRepository->findByUsername('alice')->getId(), $claims['userId']);
+        self::assertSame($this->userRepository->findByUsername('alice')->id(), $claims['userId']);
         self::assertSame('alice', $claims['username']);
         self::assertGreaterThan($claims['iat'], $claims['exp']);
 

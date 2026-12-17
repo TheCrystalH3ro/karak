@@ -4,17 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Game;
 
-use App\Common\Position;
-use App\Entity\Hero;
-use App\Entity\Tiles\TunnelTile;
-use App\Entity\Tokens\MonsterToken;
-use App\Entity\Tokens\TreasureToken;
-use App\Enums\CombatResult;
-use App\Enums\Direction;
-use App\Game\FakeDice;
-use App\Game\FakeTileBag;
-use App\Service\CombatResolver;
-use App\Service\DungeonService;
+use App\Game\Domain\Combat\CombatResolver;
+use App\Game\Domain\Combat\CombatResult;
+use App\Game\Domain\Combat\Exceptions\InvalidTokenException;
+use App\Game\Domain\Combat\Strength;
+use App\Game\Domain\Dungeon\Position;
+use App\Game\Domain\Dungeon\Tokens\MonsterToken;
+use App\Game\Domain\Item\Weapon;
+use App\Game\Infrastructure\Fake\FakeDice;
 use App\Tests\Factory\DungeonFactory;
 use PHPUnit\Framework\TestCase;
 
@@ -22,142 +19,60 @@ final class CombatTest extends TestCase
 {
     public function testCombatWin()
     {
-        $dice = new FakeDice();
-        $combatResolver = new CombatResolver($dice);
-
-        $monster = new MonsterToken(5);
-
-        $combatResult = $combatResolver->resolveCombat($monster);
-
-        self::assertEquals(CombatResult::VICTORY, $combatResult->result);
+        self::assertSame(CombatResult::VICTORY, CombatResolver::resolve(Strength::of(5), new FakeDice())->result);
     }
 
     public function testCombatLose()
     {
-        $dice = new FakeDice();
-        $combatResolver = new CombatResolver($dice);
-
-        $monster = new MonsterToken(20);
-
-        $combatResult = $combatResolver->resolveCombat($monster);
-
-        self::assertEquals(CombatResult::DEFEAT, $combatResult->result);
+        self::assertSame(CombatResult::DEFEAT, CombatResolver::resolve(Strength::of(20), new FakeDice())->result);
     }
 
     public function testCombatDraw()
     {
-        $dice = new FakeDice();
-        $combatResolver = new CombatResolver($dice);
-
-        $monster = new MonsterToken(12);
-
-        $combatResult = $combatResolver->resolveCombat($monster);
-
-        self::assertEquals(CombatResult::DRAW, $combatResult->result);
-    }
-
-    public function testHealthLostOnDefeat()
-    {
-        $dungeonService = DungeonFactory::createDungeonService();
-
-        $hero = new Hero(new Position(0, 0), 5);
-
-        $monster = new MonsterToken(20);
-
-        $dungeonService->monsterEncounter($hero, $monster, new Position(0, 0), new Position(1, 0));
-
-        self::assertEquals(4, $hero->getHealth());
-    }
-
-    public function testPlayerStaysOnVictory()
-    {
-        $dungeonService = DungeonFactory::createDungeonService();
-
-        $hero = new Hero(new Position(0, 0), 5);
-
-        $moveResult = $dungeonService->movePlayer($hero, Direction::West);
-        $dungeonService->playerAttack($hero, $moveResult->from);
-
-        self::assertEquals(new Position(-1, 0), $hero->getPosition());
-    }
-
-    public function testPlayerReturnsOnDefeat()
-    {
-        $dice = new FakeDice();
-        $dice->setThrow(1);
-
-        $dungeonService = DungeonFactory::createDungeonServiceWithDice($dice);
-
-        $hero = new Hero(new Position(0, 0), 5);
-
-        $moveResult = $dungeonService->movePlayer($hero, Direction::West);
-        $dungeonService->playerAttack($hero, $moveResult->from);
-
-        self::assertEquals(new Position(0, 0), $hero->getPosition());
-    }
-
-    public function testPlayerReturnsOnDraw()
-    {
-        $dungeonService = DungeonFactory::createDungeonService();
-
-        $hero = new Hero(new Position(-1, 0), 5);
-
-        $monster = new MonsterToken(12);
-
-        $dungeonService->monsterEncounter($hero, $monster, new Position(-1, 0), new Position(0, 0));
-
-        self::assertEquals(new Position(0, 0), $hero->getPosition());
-        self::assertEquals(5, $hero->getHealth());
+        self::assertSame(CombatResult::DRAW, CombatResolver::resolve(Strength::of(12), new FakeDice())->result);
     }
 
     public function testRollCountIncreasesInCombat()
     {
         $dice = new FakeDice();
-        $combatResolver = new CombatResolver($dice);
 
-        $monster = new MonsterToken(5);
+        self::assertSame(0, $dice->rollCount());
 
-        self::assertEquals(0, $dice->getRollCount());
+        CombatResolver::resolve(Strength::of(5), $dice);
 
-        $combatResolver->resolveCombat($monster);
-
-        self::assertEquals(2, $dice->getRollCount());
+        self::assertEquals(2, $dice->rollCount());
     }
 
-    public function testTreasureEncounterWontStartCombat()
+    public function testVictoryRemovesTheMonsterAndReturnsTheDrop(): void
     {
-        $dungeonManager = DungeonFactory::createDungeonManager();
+        $dungeon = DungeonFactory::withTunnelWest(new MonsterToken(1, new Weapon(2)));
 
+        $fight = $dungeon->fight(new Position(-1, 0), new FakeDice());
+
+        self::assertSame(CombatResult::VICTORY, $fight->result);
+        self::assertSame([6, 6], $fight->rolls->values());
+        self::assertEquals(new Weapon(2), $fight->drop);
+        self::assertNull($dungeon->tokenAt(new Position(-1, 0)));
+    }
+
+    public function testDefeatKeepsTheMonsterAndHasNoDrop(): void
+    {
         $dice = new FakeDice();
-        $combatResolver = new CombatResolver($dice);
+        $dice->setThrow(1);
+        $dungeon = DungeonFactory::withTunnelWest(new MonsterToken(20, new Weapon(2)));
 
-        $tileBag = new FakeTileBag();
+        $fight = $dungeon->fight(new Position(-1, 0), $dice);
 
-        $dungeonService = new DungeonService($dungeonManager, $combatResolver, $tileBag);
-
-        $tile = new TunnelTile([Direction::East]);
-
-        $dungeonManager->placeTile(new Position(0, 0), Direction::West, $tile);
-
-        $treasureToken = new TreasureToken(1);
-
-        $dungeonManager->placeTokenAt($treasureToken, new Position(-1, 0));
-
-        $player = new Hero(new Position(0, 0), 5);
-
-        $moveResult = $dungeonService->movePlayer($player, Direction::West);
-
-        self::assertFalse($moveResult->startedCombat);
+        self::assertSame(CombatResult::DEFEAT, $fight->result);
+        self::assertSame([1, 1], $fight->rolls->values());
+        self::assertNull($fight->drop);
+        self::assertNotNull($dungeon->tokenAt(new Position(-1, 0)));
     }
 
-    public function testMoveToMonsterTokenStartsCombat()
+    public function testFightWithoutMonsterIsRejected(): void
     {
-        $dungeonService = DungeonFactory::createDungeonService();
+        $this->expectException(InvalidTokenException::class);
 
-        $hero = new Hero(new Position(0, 0), 5);
-
-        $moveResult = $dungeonService->movePlayer($hero, Direction::West);
-
-        self::assertTrue($moveResult->startedCombat);
+        DungeonFactory::withTunnelWest()->fight(new Position(-1, 0), new FakeDice());
     }
 }

@@ -22,12 +22,15 @@ framework:
             sync: 'sync://'
 
         routing:
-            App\Message\Command\MoveCommand: async
-            App\Message\Command\AttackCommand: async
-            App\Message\Command\ResolveLootCommand: async
-            App\Message\Command\PickupItemCommand: async
-            App\Message\Command\OpenChestCommand: async
-            App\Events\GameEvent: realtime
+            App\Game\Application\Command\ActionCommand: async
+            App\Game\Application\Event\GameEvent: realtime
+
+        buses:
+            messenger.bus.default:
+                middleware:
+                    - App\Game\Infrastructure\Messaging\Middleware\GameLockMiddleware
+                    - App\Game\Infrastructure\Messaging\Middleware\GameTransactionMiddleware
+                    - App\Game\Infrastructure\Messaging\Middleware\IdempotencyMiddleware
 
 when@test:
    framework:

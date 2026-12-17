@@ -23,3 +23,7 @@
 
 ### Docker
 /compose.override.yaml
+
+###> qossmic/deptrac ###
+/.deptrac.cache
+###< qossmic/deptrac ###

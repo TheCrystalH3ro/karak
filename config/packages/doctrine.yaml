@@ -18,12 +18,16 @@ doctrine:
             Doctrine\DBAL\Platforms\PostgreSQLPlatform: identity
         auto_mapping: true
         mappings:
-            App:
+            Game:
                 type: attribute
                 is_bundle: false
-                dir: '%kernel.project_dir%/src/Entity'
-                prefix: 'App\Entity'
-                alias: App
+                dir: '%kernel.project_dir%/src/Game/Infrastructure/Persistence'
+                prefix: 'App\Game\Infrastructure\Persistence'
+            Identity:
+                type: attribute
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Identity'
+                prefix: 'App\Identity'
             Outbox:
                 type: attribute
                 is_bundle: false

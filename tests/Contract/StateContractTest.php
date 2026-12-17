@@ -4,22 +4,25 @@ declare(strict_types=1);
 
 namespace App\Tests\Contract;
 
-use App\Entity\Inventory;
-use App\Entity\Items\Key;
-use App\Entity\Items\Scrolls\HealthScroll;
-use App\Entity\Items\Treasure;
-use App\Entity\Items\Weapon;
-use App\Entity\Tiles\RoomTile;
-use App\Entity\Tiles\TunnelTile;
-use App\Entity\Tokens\EmptyToken;
-use App\Entity\Tokens\ItemToken;
-use App\Entity\Tokens\MonsterToken;
-use App\Entity\Tokens\TreasureToken;
-use App\Enums\Direction;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\Tiles\RoomTile;
+use App\Game\Domain\Dungeon\Tiles\TunnelTile;
+use App\Game\Domain\Dungeon\Tokens\EmptyToken;
+use App\Game\Domain\Dungeon\Tokens\ItemToken;
+use App\Game\Domain\Dungeon\Tokens\MonsterToken;
+use App\Game\Domain\Dungeon\Tokens\TreasureToken;
+use App\Game\Domain\Inventory\Inventory;
+use App\Game\Domain\Item\Key;
+use App\Game\Domain\Item\Scrolls\HealthScroll;
+use App\Game\Domain\Item\Treasure;
+use App\Game\Domain\Item\Weapon;
+use App\Game\Domain\Turn\TurnState;
+use App\Game\Infrastructure\Persistence\GameRecord;
+use App\Identity\User;
 
 final class StateContractTest extends ContractTestCase
 {
-    private function state(\App\Entity\Models\GameSession $session, \App\Entity\Models\User $user): array
+    private function state(GameRecord $session, User $user): array
     {
         $this->authRequest($user, 'GET', $this->path($session, 'state'));
         self::assertResponseStatusCodeSame(200);
@@ -36,9 +39,9 @@ final class StateContractTest extends ContractTestCase
         self::assertSame('active', $state['status']);
         self::assertSame('normal', $state['turnState']);
         self::assertSame(4, $state['movesRemaining']);
-        self::assertSame([$alice->getId()], $state['turnOrder']);
+        self::assertSame([$alice->id()], $state['turnOrder']);
         self::assertNull($state['pendingItem']);
-        self::assertSame($alice->getId(), $state['localUserId']);
+        self::assertSame($alice->id(), $state['localUserId']);
         $this->snapshotResponse('state_initial');
     }
 
@@ -50,8 +53,8 @@ final class StateContractTest extends ContractTestCase
 
         $state = $this->state($session, $bob);
 
-        self::assertSame([$alice->getId(), $bob->getId()], $state['turnOrder']);
-        self::assertSame([$alice->getId(), $bob->getId()], array_column($state['players'], 'userId'));
+        self::assertSame([$alice->id(), $bob->id()], $state['turnOrder']);
+        self::assertSame([$alice->id(), $bob->id()], array_column($state['players'], 'userId'));
         self::assertSame(['weapons' => 2, 'scrolls' => 3, 'keys' => 1], $state['inventoryCapacity']);
 
         [$a, $b] = $state['players'];
@@ -67,7 +70,7 @@ final class StateContractTest extends ContractTestCase
 
     public function testTokensAreSentInPublicForm(): void
     {
-        $map = $this->dungeon([
+        $map = $this->dungeonState([
             'X0Y0' => new TunnelTile([Direction::North, Direction::East, Direction::South, Direction::West]),
             'X-1Y0' => new RoomTile([Direction::East]),
             'X1Y0' => new RoomTile([Direction::West]),
@@ -93,8 +96,7 @@ final class StateContractTest extends ContractTestCase
     public function testPendingItemDuringLootChoice(): void
     {
         [$session, [$alice]] = $this->game(1, $this->twoTileMap());
-        $session->enterLootChoice(new Weapon(3));
-        $this->gameSessionRepository->save($session);
+        $this->setTurn($session, TurnState::AwaitingLootChoice, pending: new Weapon(3));
 
         $state = $this->state($session, $alice);
 

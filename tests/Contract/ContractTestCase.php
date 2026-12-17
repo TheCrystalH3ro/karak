@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Tests\Contract;
 
-use App\Common\Position;
-use App\Entity\Hero;
-use App\Entity\Inventory;
-use App\Entity\Items\Weapon;
-use App\Entity\Models\GameSession;
-use App\Entity\Models\HeroRecord;
-use App\Entity\Models\User;
-use App\Entity\Tiles\RoomTile;
-use App\Entity\Tiles\TunnelTile;
-use App\Enums\Direction;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\Position;
+use App\Game\Domain\Dungeon\Tiles\RoomTile;
+use App\Game\Domain\Dungeon\Tiles\TunnelTile;
+use App\Game\Domain\GameStatus;
+use App\Game\Domain\Inventory\Inventory;
+use App\Game\Domain\Item\Weapon;
+use App\Game\Domain\Turn\TurnState;
+use App\Game\Infrastructure\Fake\FakeHub;
 use App\Game\Infrastructure\Outbox\OutboxRelay;
-use App\Mercure\FakeHub;
-use App\Records\DungeonRecord;
-use App\Serializer\DungeonSerializer;
-use App\Serializer\InventorySerializer;
+use App\Game\Infrastructure\Persistence\GameRecord;
+use App\Game\Infrastructure\Persistence\PlayerRecord;
+use App\Game\Infrastructure\Serializer\InventorySerializer;
+use App\Identity\User;
 use App\Tests\AbstractWebRequestTestCase;
+use App\Tests\Support\GameFixtures;
 use InvalidArgumentException;
 use Override;
 use PHPUnit\Framework\Assert;
@@ -31,6 +31,7 @@ use Symfony\Component\Messenger\Stamp\ReceivedStamp;
 abstract class ContractTestCase extends AbstractWebRequestTestCase
 {
     use ContractSnapshot;
+    use GameFixtures;
 
     private int $seenUpdates = 0;
     private int $lastVersion = 0;
@@ -56,25 +57,20 @@ abstract class ContractTestCase extends AbstractWebRequestTestCase
         $this->assertContract($name, ['status' => $this->client->getResponse()->getStatusCode(), 'body' => $body]);
     }
 
-    protected function path(GameSession $session, string $endpoint): string
+    protected function path(GameRecord $session, string $endpoint): string
     {
-        return "/api/{$session->getId()}/$endpoint";
-    }
-
-    /** @return array<mixed> */
-    protected function dungeon(array $tiles, array $tokens = []): array
-    {
-        return self::getContainer()->get(DungeonSerializer::class)->serialize(new DungeonRecord($tiles, $tokens));
+        return "/api/{$session->id()}/$endpoint";
     }
 
     protected function twoTileMap(array $tokens = []): array
     {
-        return $this->dungeon([
+        return $this->dungeonState([
             'X0Y0' => new TunnelTile([Direction::North, Direction::East, Direction::South, Direction::West]),
             'X-1Y0' => new RoomTile([Direction::East, Direction::West]),
         ], $tokens);
     }
 
+    /** @return array{0: GameRecord, 1: list<User>, 2: array<string|int, PlayerRecord>} */
     protected function game(int $players, array $dungeonState, int $x = 0, int $y = 0) : array
     {
         $users = [];
@@ -89,25 +85,25 @@ abstract class ContractTestCase extends AbstractWebRequestTestCase
             $users[] = $this->fakeUser($usernames[$i % $uniqueNameCount] . $suffix);
         }
 
-        $session = $this->fakeGameSession($dungeonState, $users[0]->getId());
+        $session = $this->fakeGameSession($dungeonState, $users[0]->id());
         $heroes = array_map(fn (User $u) => $this->fakeHeroRecord($session, $u, $x, $y), $users);
 
         return [$session, $users, $heroes];
     }
 
-    protected function giveInventory(HeroRecord $hero, Inventory $inventory): void
+    protected function giveInventory(PlayerRecord $hero, Inventory $inventory): void
     {
         $hero->updateInventoryState(self::getContainer()->get(InventorySerializer::class)->serialize($inventory));
-        $this->heroRepository->save($hero);
+        $this->em->flush();
     }
 
-    protected function setHeroHealth(HeroRecord $hero, int $health): void
+    protected function setHeroHealth(PlayerRecord $hero, int $health): void
     {
-        $hero->updateFromHero(new Hero($hero->getPosition(), $health));
-        $this->heroRepository->save($hero);
+        $hero->update($hero->positionX(), $hero->positionY(), $health, $hero->inventoryState());
+        $this->em->flush();
     }
 
-    /** @return array{0: GameSession, 1: User}  */
+    /** @return array{0: GameRecord, 1: User}  */
     protected function scenario(string $name): array
     {
         [$session, [$alice, $bob]] = $this->game(2, $this->twoTileMap());
@@ -119,19 +115,17 @@ abstract class ContractTestCase extends AbstractWebRequestTestCase
             case 'not_your_turn':
                 return [$session, $bob];
             case 'awaiting_attack':
-                $session->enterCombat(new Position(0, 0));
+                $this->setTurn($session, TurnState::AwaitingAttack, new Position(0, 0));
                 break;
             case 'awaiting_loot_choice':
-                $session->enterLootChoice(new Weapon(1));
+                $this->setTurn($session, TurnState::AwaitingLootChoice, pending: new Weapon(1));
                 break;
             case 'game_finished':
-                $session->finish();
+                $this->setGameStatus($session, GameStatus::Finished);
                 break;
             default:
                 throw new InvalidArgumentException("Neznámy scenár '$name'");
         }
-
-        $this->gameSessionRepository->save($session);
 
         return [$session, $alice];
     }

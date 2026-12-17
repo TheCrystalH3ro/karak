@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Game\Application\Port;
 
-use App\Events\GameEvent;
+use App\Game\Application\Event\GameEvent;
 
 interface EventOutbox
 {

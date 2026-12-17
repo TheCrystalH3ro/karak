@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Game\Infrastructure\Outbox;
 
-use App\Events\GameEvent;
+use App\Game\Application\Event\GameEvent;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: OutboxMessageRepository::class)]
@@ -53,8 +53,8 @@ class OutboxMessage
     {
         $this->eventId = $event->eventId;
         $this->sessionId = $event->sessionId;
-        $this->version = $event->getVersion();
-        $this->eventType = $event->getEventType();
+        $this->version = $event->version();
+        $this->eventType = $event->eventType();
         $this->body = $body;
         $this->createdAt = $now;
     }

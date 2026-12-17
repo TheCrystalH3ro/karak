@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Contract;
 
-use App\Entity\Tiles\TunnelTile;
-use App\Entity\Tokens\ItemToken;
-use App\Entity\Items\Weapon;
-use App\Enums\Direction;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\Tiles\TunnelTile;
+use App\Game\Domain\Dungeon\Tokens\ItemToken;
+use App\Game\Domain\Item\Weapon;
 
 final class MoveContractTest extends ContractTestCase
 {
@@ -82,7 +82,7 @@ final class MoveContractTest extends ContractTestCase
 
     public function testMoveIntoNewRoomWithMonsterStartsCombat(): void
     {
-        $map = $this->dungeon(['X0Y0' => new TunnelTile([Direction::North, Direction::South, Direction::West])]);
+        $map = $this->dungeonState(['X0Y0' => new TunnelTile([Direction::North, Direction::South, Direction::West])]);
         [$session, [$alice]] = $this->game(1, $map);
 
         $updates = $this->act($alice, $this->path($session, 'move'), ['direction' => 'West']);
@@ -100,14 +100,12 @@ final class MoveContractTest extends ContractTestCase
         [$session, [$alice, $bob]] = $this->game(2, $this->twoTileMap());
 
         for ($i = 0; $i < 3; $i++)
-            $session->consumeMove();
-
-        $this->gameSessionRepository->save($session);
+            $this->setTurn($session, $session->turnState(), moveCount: $session->movesRemaining() - 1);
 
         $updates = $this->act($alice, $this->path($session, 'move'), ['direction' => 'West']);
 
         self::assertSame(['PlayerMoved', 'TurnChanged'], $this->types($updates));
-        self::assertSame($bob->getId(), $updates[1]['data']['activeUserId']);
+        self::assertSame($bob->id(), $updates[1]['data']['activeUserId']);
         self::assertSame(2, $updates[1]['data']['turnNumber']);
         $this->assertContract('events_move_last_step_turn_changed', $updates);
     }
@@ -125,7 +123,7 @@ final class MoveContractTest extends ContractTestCase
 
     public function testBlockedMoveIsRejectedAsPrivateEvent(): void
     {
-        $map = $this->dungeon(['X0Y0' => new TunnelTile([Direction::North, Direction::South, Direction::West])]);
+        $map = $this->dungeonState(['X0Y0' => new TunnelTile([Direction::North, Direction::South, Direction::West])]);
         [$session, [$alice]] = $this->game(1, $map);
 
         $updates = $this->act($alice, $this->path($session, 'move'), ['direction' => 'East']);
@@ -133,7 +131,7 @@ final class MoveContractTest extends ContractTestCase
         self::assertSame(['CommandRejected'], $this->types($updates));
         self::assertTrue($updates[0]['private']);
         self::assertNull($updates[0]['id']);
-        self::assertStringEndsWith("/users/{$alice->getId()}", $updates[0]['topics'][0]);
+        self::assertStringEndsWith("/users/{$alice->id()}", $updates[0]['topics'][0]);
         self::assertArrayNotHasKey('version', $updates[0]['data']);
         $this->assertContract('events_move_blocked_rejected', $updates);
     }
@@ -145,7 +143,7 @@ final class MoveContractTest extends ContractTestCase
         $updates = $this->act($alice, $this->path($session, 'move'), ['direction' => 'West']);
 
         self::assertTrue($updates[0]['private']);
-        self::assertStringEndsWith('/' . $session->getId(), $updates[0]['topics'][0]);
-        self::assertSame("urn:karak:{$session->getId()}:{$updates[0]['data']['version']}", $updates[0]['id']);
+        self::assertStringEndsWith('/' . $session->id(), $updates[0]['topics'][0]);
+        self::assertSame("urn:karak:{$session->id()}:{$updates[0]['data']['version']}", $updates[0]['id']);
     }
 }

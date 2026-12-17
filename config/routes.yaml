@@ -7,5 +7,14 @@
 # To list all registered routes, run the following command:
 #   bin/console debug:router
 
-controllers:
-    resource: routing.controllers
+game_controllers:
+    resource:
+        path: ../src/Game/UI/Http/
+        namespace: App\Game\UI\Http
+    type: attribute
+
+identity_controllers:
+    resource:
+        path: ../src/Identity/UI/Http/
+        namespace: App\Identity\UI\Http
+    type: attribute

@@ -21,21 +21,26 @@ services:
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
+    App\Game\Application\Port\GameAccess: '@App\Game\Infrastructure\ReadModel\DbalGameAccess'
+    App\Game\Application\Port\CommandBus: '@App\Game\Infrastructure\Messaging\MessengerCommandBus'
     App\Game\Application\Port\EventOutbox: '@App\Game\Infrastructure\Outbox\DoctrineEventOutbox'
     App\Game\Application\Port\EventBus: '@App\Game\Infrastructure\Messaging\MessengerEventBus'
+    App\Game\Application\Port\ProcessedCommands: '@App\Game\Infrastructure\Persistence\DoctrineProcessedCommands'
+    App\Game\Application\Port\GameSubscriptions: '@App\Game\Infrastructure\Realtime\MercureGameSubscriptions'
+
+    App\Game\Application\Query\GameStateReader: '@App\Game\Infrastructure\ReadModel\DbalGameStateReader'
+
+    App\Game\Domain\GameRepository: '@App\Game\Infrastructure\Persistence\DoctrineGameRepository'
+
+    App\Game\Domain\Combat\Dice: '@App\Game\Infrastructure\Random\RandomDice'
+    App\Game\Domain\Dungeon\TileDeck: '@App\Game\Infrastructure\Random\RandomTileDeck'
+    App\Game\Domain\Dungeon\TokenBag: '@App\Game\Infrastructure\Random\CatalogTokenBag'
 
     App\Game\Infrastructure\Outbox\OutboxEventSerializer: '@App\Game\Infrastructure\Outbox\PhpOutboxEventSerializer'
 
-    App\Game\Dice: '@App\Game\Random\RandomDice'
-    App\Game\TileBag: '@App\Game\Random\RandomTileBag'
-    App\Game\TokenBag: '@App\Game\Random\CatalogTokenBag'
+    App\Game\Infrastructure\Persistence\UnitOfWorkInterface: '@App\Game\Infrastructure\Persistence\DoctrineUnitOfWork'
 
-    App\Persistence\UnitOfWorkInterface: '@App\Persistence\Doctrine\DoctrineUnitOfWork'
-
-    App\Repository\HeroRepositoryInterface: '@App\Repository\Doctrine\DoctrineHeroRepository'
-    App\Repository\GameSessionRepositoryInterface: '@App\Repository\Doctrine\DoctrineGameSessionRepository'
-    App\Repository\UserRepositoryInterface: '@App\Repository\Doctrine\DoctrineUserRepository'
-    App\Repository\ProcessedCommandRepositoryInterface: '@App\Repository\Doctrine\DoctrineProcessedCommandRepository'
+    App\Identity\UserRepository: '@App\Identity\Infrastructure\DoctrineUserRepository'
 
     App\Shared\Domain\Clock: '@App\Shared\Infrastructure\SystemClock'
 
@@ -45,12 +50,18 @@ services:
 
 when@test:
     services:
-        App\Game\Dice: '@App\Game\FakeDice'
-        App\Game\TileBag: '@App\Game\FakeTileBag'
-        App\Game\TokenBag: '@App\Game\FakeTokenBag'
-        App\Mercure\FakeHub:
+        App\Game\Domain\Combat\Dice: '@App\Game\Infrastructure\Fake\FakeDice'
+        App\Game\Domain\Dungeon\TileDeck: '@App\Game\Infrastructure\Fake\FakeTileDeck'
+        App\Game\Domain\Dungeon\TokenBag: '@App\Game\Infrastructure\Fake\FakeTokenBag'
+        App\Game\Infrastructure\Fake\FakeHub:
             arguments: ['http://localhost:3000/.well-known/mercure']
-        Symfony\Component\Mercure\HubInterface: '@App\Mercure\FakeHub'
+        Symfony\Component\Mercure\HubInterface: '@App\Game\Infrastructure\Fake\FakeHub'
         App\Game\Infrastructure\Outbox\OutboxRelay:
+            autowire: true
+            public: true
+        App\Game\Application\Port\ProcessedCommands:
+            alias: 'App\Game\Infrastructure\Persistence\DoctrineProcessedCommands'
+            public: true
+        App\Game\Infrastructure\Persistence\GameMapper:
             autowire: true
             public: true

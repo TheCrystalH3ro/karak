@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Tests\Serializer;
 
-use App\Entity\Inventory;
-use App\Entity\Items\Key;
-use App\Entity\Items\Scrolls\DamageScroll;
-use App\Entity\Items\Scrolls\HealthScroll;
-use App\Entity\Items\Treasure;
-use App\Entity\Items\Weapon;
-use App\Enums\ItemType;
-use App\Serializer\InventorySerializer;
+use App\Game\Domain\Inventory\Inventory;
+use App\Game\Domain\Item\ItemType;
+use App\Game\Domain\Item\Key;
+use App\Game\Domain\Item\Scrolls\DamageScroll;
+use App\Game\Domain\Item\Scrolls\HealthScroll;
+use App\Game\Domain\Item\Treasure;
+use App\Game\Domain\Item\Weapon;
+use App\Game\Infrastructure\Serializer\InventorySerializer;
 use PHPUnit\Framework\TestCase;
 use UnexpectedValueException;
 
@@ -47,7 +47,7 @@ final class InventorySerializerTest extends TestCase
 
         $inventory = new Inventory();
 
-        $inventory->add(new Weapon(1));
+        $inventory = $inventory->with(new Weapon(1));
 
         $serialized = $serializer->serialize($inventory);
 
@@ -89,7 +89,7 @@ final class InventorySerializerTest extends TestCase
 
         $inventory = $serializer->deserialize($json);
 
-        $scrolls = $inventory->getItems(ItemType::Scrolls);
+        $scrolls = $inventory->items(ItemType::Scrolls);
 
         self::assertCount(2, $scrolls);
         self::assertInstanceOf(DamageScroll::class, $scrolls[0]);
@@ -102,18 +102,16 @@ final class InventorySerializerTest extends TestCase
 
         $inventory = new Inventory();
 
-        $inventory->add(new Weapon(2));
-        $inventory->add(new Weapon(1));
-
-        $inventory->add(new HealthScroll());
-        $inventory->add(new DamageScroll());
-
-        $inventory->add(new Key());
-
-        $inventory->add(new Treasure(2));
-        $inventory->add(new Treasure(4));
-        $inventory->add(new Treasure(5));
-        $inventory->add(new Treasure(4));
+        $inventory = $inventory
+            ->with(new Weapon(2))
+            ->with(new Weapon(1))
+            ->with(new HealthScroll())
+            ->with(new DamageScroll())
+            ->with(new Key())
+            ->with(new Treasure(2))
+            ->with(new Treasure(4))
+            ->with(new Treasure(5))
+            ->with(new Treasure(4));
 
         $serialized = $serializer->serialize($inventory);
         $deserialized = $serializer->deserialize($serialized);

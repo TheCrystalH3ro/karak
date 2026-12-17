@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Serializer;
 
-use App\Entity\Tiles\RoomTile;
-use App\Entity\Tiles\TunnelTile;
-use App\Entity\Tokens\MonsterToken;
-use App\Enums\Direction;
-use App\Records\DungeonRecord;
-use App\Serializer\DungeonSerializer;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\DungeonSnapshot;
+use App\Game\Domain\Dungeon\Tiles\RoomTile;
+use App\Game\Domain\Dungeon\Tiles\TunnelTile;
+use App\Game\Domain\Dungeon\Tokens\MonsterToken;
+use App\Game\Infrastructure\Serializer\DungeonSerializer;
 use PHPUnit\Framework\TestCase;
 
 final class DungeonSerializerTest extends TestCase
@@ -33,11 +33,11 @@ final class DungeonSerializerTest extends TestCase
             "X-1Y-1" => new MonsterToken(5)
         ];
 
-        $dungeonRecord = new DungeonRecord($tiles, $tokens);
+        $dungeonSnapshot = new DungeonSnapshot($tiles, $tokens);
 
         $dungeonSerializer = new DungeonSerializer();
 
-        $json = $dungeonSerializer->serialize($dungeonRecord);
+        $json = $dungeonSerializer->serialize($dungeonSnapshot);
 
         self::assertArrayHasKey("schemaVersion", $json);
         self::assertArrayHasKey("tiles", $json);
@@ -130,10 +130,10 @@ final class DungeonSerializerTest extends TestCase
 
         $dungeonSerializer = new DungeonSerializer();
 
-        $record = $dungeonSerializer->deserialize($json);
+        $snapshot = $dungeonSerializer->deserialize($json);
 
-        $tiles = $record->getTiles();
-        $tokens = $record->getTokens();
+        $tiles = $snapshot->tiles();
+        $tokens = $snapshot->tokens();
 
         self::assertEquals(2, count($tiles));
         self::assertEquals(1, count($tokens));
@@ -161,7 +161,7 @@ final class DungeonSerializerTest extends TestCase
         /** @var MonsterToken $monster */
         $monster = $tokens["X-1Y-1"];
 
-        self::assertEquals(5, $monster->getStrength());
+        self::assertEquals(5, $monster->strength()->value);
     }
 
     public function testSaveAndLoad()
@@ -183,14 +183,14 @@ final class DungeonSerializerTest extends TestCase
             "X-1Y0" => new MonsterToken(5)
         ];
 
-        $dungeonRecord = new DungeonRecord($tiles, $tokens);
+        $dungeonSnapshot = new DungeonSnapshot($tiles, $tokens);
 
         $dungeonSerializer = new DungeonSerializer();
 
-        $json = $dungeonSerializer->serialize($dungeonRecord);
+        $json = $dungeonSerializer->serialize($dungeonSnapshot);
 
-        $record = $dungeonSerializer->deserialize($json);
+        $snapshot = $dungeonSerializer->deserialize($json);
 
-        self::assertEquals($dungeonRecord, $record);
+        self::assertEquals($dungeonSnapshot, $snapshot);
     }
 }

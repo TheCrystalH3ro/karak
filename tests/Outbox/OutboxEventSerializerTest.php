@@ -4,28 +4,28 @@ declare(strict_types=1);
 
 namespace App\Tests\Outbox;
 
-use App\Common\Position;
-use App\Entity\Inventory;
-use App\Entity\Items\Key;
-use App\Entity\Items\Treasure;
-use App\Entity\Items\Weapon;
-use App\Entity\Tiles\TunnelTile;
-use App\Entity\Tokens\MonsterToken;
-use App\Entity\Tokens\TreasureToken;
-use App\Enums\CombatResult;
-use App\Enums\Direction;
-use App\Enums\RejectionReason;
-use App\Enums\TurnState;
-use App\Events\CombatResultEvent;
-use App\Events\CommandRejectedEvent;
-use App\Events\DiceRollEvent;
-use App\Events\GameEvent;
-use App\Events\InventoryChangedEvent;
-use App\Events\PlayerMovedEvent;
-use App\Events\TokenChangedEvent;
-use App\Events\TurnChangedEvent;
+use App\Game\Application\Event\CombatResultEvent;
+use App\Game\Application\Event\CommandRejectedEvent;
+use App\Game\Application\Event\DiceRollEvent;
+use App\Game\Application\Event\GameEvent;
+use App\Game\Application\Event\InventoryChangedEvent;
+use App\Game\Application\Event\PlayerMovedEvent;
+use App\Game\Application\Event\TokenChangedEvent;
+use App\Game\Application\Event\TurnChangedEvent;
+use App\Game\Application\View\InventoryView;
+use App\Game\Domain\Combat\CombatResult;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\Position;
+use App\Game\Domain\Dungeon\Tiles\TunnelTile;
+use App\Game\Domain\Dungeon\Tokens\MonsterToken;
+use App\Game\Domain\Dungeon\Tokens\TreasureToken;
+use App\Game\Domain\Inventory\Inventory;
+use App\Game\Domain\Item\Key;
+use App\Game\Domain\Item\Treasure;
+use App\Game\Domain\Item\Weapon;
+use App\Game\Domain\RejectionReason;
+use App\Game\Domain\Turn\TurnState;
 use App\Game\Infrastructure\Outbox\PhpOutboxEventSerializer;
-use App\ReadModel\InventoryView;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -109,7 +109,7 @@ final class OutboxEventSerializerTest extends TestCase
         self::assertStringNotContainsString("\0", $body);
         self::assertSame($event::class, $copy::class);
         self::assertSame($event->eventId, $copy->eventId);
-        self::assertSame($event->getVersion(), $copy->getVersion());
+        self::assertSame($event->version(), $copy->version());
         self::assertSame($event->toPayload(), $copy->toPayload());
     }
 }

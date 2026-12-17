@@ -4,28 +4,28 @@ declare(strict_types=1);
 
 namespace App\Tests\Contract;
 
-use App\Common\Position;
-use App\Entity\Inventory;
-use App\Entity\Items\Key;
-use App\Entity\Items\Treasure;
-use App\Entity\Items\Weapon;
-use App\Entity\Tiles\RoomTile;
-use App\Entity\Tokens\ItemToken;
-use App\Entity\Tokens\MonsterToken;
-use App\Enums\CombatResult;
-use App\Enums\Direction;
-use App\Enums\LootOutcome;
-use App\Enums\RejectionReason;
-use App\Enums\TurnState;
-use App\Events\CombatResultEvent;
-use App\Events\CommandRejectedEvent;
-use App\Events\DiceRollEvent;
-use App\Events\GameEvent;
-use App\Events\InventoryChangedEvent;
-use App\Events\PlayerMovedEvent;
-use App\Events\TokenChangedEvent;
-use App\Events\TurnChangedEvent;
-use App\ReadModel\InventoryView;
+use App\Game\Application\Event\CombatResultEvent;
+use App\Game\Application\Event\CommandRejectedEvent;
+use App\Game\Application\Event\DiceRollEvent;
+use App\Game\Application\Event\GameEvent;
+use App\Game\Application\Event\InventoryChangedEvent;
+use App\Game\Application\Event\PlayerMovedEvent;
+use App\Game\Application\Event\TokenChangedEvent;
+use App\Game\Application\Event\TurnChangedEvent;
+use App\Game\Application\View\InventoryView;
+use App\Game\Domain\Combat\CombatResult;
+use App\Game\Domain\Combat\LootOutcome;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\Position;
+use App\Game\Domain\Dungeon\Tiles\RoomTile;
+use App\Game\Domain\Dungeon\Tokens\ItemToken;
+use App\Game\Domain\Dungeon\Tokens\MonsterToken;
+use App\Game\Domain\Inventory\Inventory;
+use App\Game\Domain\Item\Key;
+use App\Game\Domain\Item\Treasure;
+use App\Game\Domain\Item\Weapon;
+use App\Game\Domain\RejectionReason;
+use App\Game\Domain\Turn\TurnState;
 use PHPUnit\Framework\TestCase;
 
 final class EventPayloadContractTest extends TestCase
@@ -103,7 +103,7 @@ final class EventPayloadContractTest extends TestCase
     {
         $event = new CommandRejectedEvent(1, self::CID, 5, 'move', RejectionReason::NotYourTurn);
 
-        self::assertSame(5, $event->getTargetUserId());
+        self::assertSame(5, $event->targetUserId());
         self::assertArrayNotHasKey('version', $event->toPayload());
         $this->assertContract('payload_command_rejected', $event->toPayload());
     }

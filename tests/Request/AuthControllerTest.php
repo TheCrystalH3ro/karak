@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Tests\Request;
 
-use App\Entity\Models\User;
+use App\Identity\User;
 use App\Tests\AbstractWebRequestTestCase;
+use App\Tests\Support\GameFixtures;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use Override;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 final class AuthControllerTest extends AbstractWebRequestTestCase
 {
+    use GameFixtures;
+
     #[Override]
     protected function setUp(): void
     {
@@ -26,10 +29,10 @@ final class AuthControllerTest extends AbstractWebRequestTestCase
 
         $this->userRepository->save($user);
 
-        $found = $this->userRepository->findByUsername($user->getUsername());
+        $found = $this->userRepository->findByUsername($user->username());
 
         self::assertNotNull($found);
-        self::assertEquals($user->getId(), $found->getId());
+        self::assertEquals($user->id(), $found->id());
     }
 
     public function testRegister() : void
@@ -44,7 +47,7 @@ final class AuthControllerTest extends AbstractWebRequestTestCase
         $user = $this->userRepository->findByUsername($username);
 
         self::assertNotNull($user);
-        self::assertEquals($username, $user->getUsername());
+        self::assertEquals($username, $user->username());
         self::assertNotEquals($password, $user->getPassword());
 
         $passwordHasher = self::getContainer()->get(UserPasswordHasherInterface::class);
@@ -130,7 +133,7 @@ final class AuthControllerTest extends AbstractWebRequestTestCase
     {
         $session = $this->fakeGameSession();
 
-        $this->client->jsonRequest('POST', '/api/'. $session->getId() .'/move', ['direction' => 'North']);
+        $this->client->jsonRequest('POST', '/api/'. $session->id() .'/move', ['direction' => 'North']);
 
         self::assertResponseStatusCodeSame(401);
     }
@@ -141,7 +144,7 @@ final class AuthControllerTest extends AbstractWebRequestTestCase
         $user = $this->fakeUser();
         $this->fakeHeroRecord($session, $user);
 
-        $this->authRequest($user, 'POST', '/api/'. $session->getId() .'/move', ['direction' => 'North']);
+        $this->authRequest($user, 'POST', '/api/'. $session->id() .'/move', ['direction' => 'North']);
 
         self::assertResponseStatusCodeSame(202);
     }
@@ -156,7 +159,7 @@ final class AuthControllerTest extends AbstractWebRequestTestCase
 
         $this->userRepository->save($user);
 
-        $this->client->jsonRequest('POST', '/api/login', ['username' => $user->getUsername(), 'password' => $password]);
+        $this->client->jsonRequest('POST', '/api/login', ['username' => $user->username(), 'password' => $password]);
 
         $response = json_decode($this->client->getResponse()->getContent(), true);
 
@@ -165,7 +168,7 @@ final class AuthControllerTest extends AbstractWebRequestTestCase
         $jwtManager = self::getContainer()->get(JWTTokenManagerInterface::class);
         $payload = $jwtManager->parse($token);
 
-        self::assertEquals($user->getUsername(), $payload['username']);
+        self::assertEquals($user->username(), $payload['username']);
     }
 
     public function testTokenForNonExistentUserFails()
@@ -174,7 +177,7 @@ final class AuthControllerTest extends AbstractWebRequestTestCase
 
         $session = $this->fakeGameSession();
 
-        $this->authRequest($user, 'POST', '/api/'. $session->getId() .'/move', ['direction' => 'North']);
+        $this->authRequest($user, 'POST', '/api/'. $session->id() .'/move', ['direction' => 'North']);
 
         self::assertResponseStatusCodeSame(401);
     }
@@ -185,7 +188,7 @@ final class AuthControllerTest extends AbstractWebRequestTestCase
 
         $this->client->jsonRequest(
             'POST',
-            '/api/' . $session->getId() . '/move',
+            '/api/' . $session->id() . '/move',
             ['direction' => 'North'],
             ['HTTP_AUTHORIZATION' => 'Bearer this-is-not-a-valid-jwt']
         );

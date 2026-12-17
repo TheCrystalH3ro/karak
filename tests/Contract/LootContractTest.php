@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Contract;
 
-use App\Entity\Inventory;
-use App\Entity\Items\Key;
-use App\Entity\Items\Weapon;
-use App\Entity\Tokens\ItemToken;
-use App\Entity\Tokens\MonsterToken;
-use App\Entity\Tokens\TreasureToken;
+use App\Game\Domain\Dungeon\Tokens\ItemToken;
+use App\Game\Domain\Dungeon\Tokens\MonsterToken;
+use App\Game\Domain\Dungeon\Tokens\TreasureToken;
+use App\Game\Domain\Inventory\Inventory;
+use App\Game\Domain\Item\Key;
+use App\Game\Domain\Item\Weapon;
 
 final class LootContractTest extends ContractTestCase
 {

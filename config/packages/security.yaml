@@ -7,7 +7,7 @@ security:
     providers:
         app_user_provider:
             entity:
-                class: App\Entity\Models\User
+                class: App\Identity\User
                 property: username
 
     firewalls:

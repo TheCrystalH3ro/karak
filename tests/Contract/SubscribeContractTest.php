@@ -31,15 +31,15 @@ final class SubscribeContractTest extends ContractTestCase
         self::assertSame(['hubUrl', 'status', 'token', 'topics'], $keys);
 
         self::assertCount(2, $body['topics']);
-        self::assertStringEndsWith('/' . $session->getId(), $body['topics'][0]);
-        self::assertStringEndsWith("/{$session->getId()}/users/{$alice->getId()}", $body['topics'][1]);
+        self::assertStringEndsWith('/' . $session->id(), $body['topics'][0]);
+        self::assertStringEndsWith("/{$session->id()}/users/{$alice->id()}", $body['topics'][1]);
         self::assertSame($body['topics'], $this->mercureSubscribeClaim($body['token']));
         $this->snapshotResponse('subscribe_200');
 
         // Bob dostane vlastný user topic a nie Alicin.
         $this->authRequest($bob, 'GET', $this->path($session, 'subscribe'));
         $bobTopics = $this->json()['topics'];
-        self::assertStringEndsWith("/users/{$bob->getId()}", $bobTopics[1]);
+        self::assertStringEndsWith("/users/{$bob->id()}", $bobTopics[1]);
         self::assertNotContains($body['topics'][1], $bobTopics);
     }
 }

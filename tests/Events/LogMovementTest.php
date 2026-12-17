@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Events;
 
-use App\Common\Position;
-use App\Entity\Models\User;
-use App\Entity\Tiles\RoomTile;
-use App\Entity\Tokens\MonsterToken;
-use App\Enums\Direction;
-use App\Enums\TurnState;
-use App\EventHandler\LogPlayerMovedListener;
-use App\Events\PlayerMovedEvent;
-use App\Logger\FakeLogger;
-use App\Repository\Fake\FakeUserRepository;
+use App\Game\Application\Event\PlayerMovedEvent;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\Position;
+use App\Game\Domain\Dungeon\Tiles\RoomTile;
+use App\Game\Domain\Dungeon\Tokens\MonsterToken;
+use App\Game\Domain\Turn\TurnState;
+use App\Game\Infrastructure\Fake\FakeLogger;
+use App\Identity\Infrastructure\FakeUserRepository;
+use App\Identity\User;
+use App\Logging\LogPlayerMovedListener;
 use App\Shared\Infrastructure\Inbox\IdempotentConsumer;
 use App\Shared\Infrastructure\SystemClock;
 use App\Tests\AbstractRepositoryTestCase;
@@ -38,7 +38,7 @@ final class LogMovementTest extends AbstractRepositoryTestCase
         $listener(new PlayerMovedEvent(
                 sessionId: 1,
                 commandId: "cmd",
-                userId: $user->getId(),
+                userId: $user->id(),
                 from: new Position(0, 0),
                 to: new Position(-1, 0),
                 turnState: TurnState::Normal,
@@ -49,6 +49,6 @@ final class LogMovementTest extends AbstractRepositoryTestCase
         );
 
         self::assertCount(1, $logger->getRecords());
-        self::assertStringContainsString($user->getUsername(), $logger->getRecords()[0]['message']);
+        self::assertStringContainsString($user->username(), $logger->getRecords()[0]['message']);
     }
 }

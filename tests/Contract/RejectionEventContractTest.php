@@ -4,19 +4,20 @@ declare(strict_types=1);
 
 namespace App\Tests\Contract;
 
-use App\Entity\Inventory;
-use App\Entity\Items\Weapon;
-use App\Entity\Tiles\TunnelTile;
-use App\Entity\Tokens\ItemToken;
-use App\Entity\Tokens\TreasureToken;
-use App\Enums\Direction;
-use App\Enums\ItemType;
-use App\Game\ItemSlot;
-use App\Message\Command\AttackCommand;
-use App\Message\Command\MoveCommand;
-use App\Message\Command\OpenChestCommand;
-use App\Message\Command\PickupItemCommand;
-use App\Message\Command\ResolveLootCommand;
+use App\Game\Application\Command\AttackCommand;
+use App\Game\Application\Command\MoveCommand;
+use App\Game\Application\Command\OpenChestCommand;
+use App\Game\Application\Command\PickupItemCommand;
+use App\Game\Application\Command\ResolveLootCommand;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\Tiles\TunnelTile;
+use App\Game\Domain\Dungeon\Tokens\ItemToken;
+use App\Game\Domain\Dungeon\Tokens\TreasureToken;
+use App\Game\Domain\Inventory\Inventory;
+use App\Game\Domain\Inventory\InventorySlot;
+use App\Game\Domain\Item\ItemType;
+use App\Game\Domain\Item\Weapon;
+use App\Game\Domain\Turn\TurnState;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Uid\Uuid;
 
@@ -66,65 +67,64 @@ final class RejectionEventContractTest extends ContractTestCase
 
         switch ($case) {
             case 'move_blocked':
-                $map = $this->dungeon(['X0Y0' => new TunnelTile([Direction::North, Direction::South, Direction::West])]);
+                $map = $this->dungeonState(['X0Y0' => new TunnelTile([Direction::North, Direction::South, Direction::West])]);
                 [$s, [$a]] = $this->game(1, $map);
 
-                return new MoveCommand($id, $s->getId(), $a->getId(), Direction::East);
+                return new MoveCommand($id, $s->id(), $a->id(), Direction::East);
 
             case 'not_your_turn':
             case 'awaiting_attack':
             case 'game_finished':
                 [$s, $actor] = $this->scenario($case);
 
-                return new MoveCommand($id, $s->getId(), $actor->getId(), Direction::West);
+                return new MoveCommand($id, $s->id(), $actor->id(), Direction::West);
 
             case 'awaiting_loot_choice':
                 [$s, $actor] = $this->scenario('awaiting_loot_choice');
 
-                return new MoveCommand($id, $s->getId(), $actor->getId(), Direction::West);
+                return new MoveCommand($id, $s->id(), $actor->id(), Direction::West);
 
             case 'not_awaiting_attack':
                 [$s, $actor] = $this->scenario('normal');
 
-                return new AttackCommand($id, $s->getId(), $actor->getId());
+                return new AttackCommand($id, $s->id(), $actor->id());
 
             case 'not_awaiting_loot_choice':
                 [$s, $actor] = $this->scenario('normal');
 
-                return new ResolveLootCommand(commandId: $id, sessionId: $s->getId(), userId: $actor->getId(), keepNew: false);
+                return new ResolveLootCommand(commandId: $id, sessionId: $s->id(), userId: $actor->id(), keepNew: false);
 
             case 'nothing_to_pick_up':
                 [$s, [$a]] = $this->game(1, $this->twoTileMap(), -1, 0);
 
-                return new PickupItemCommand($id, $s->getId(), $a->getId());
+                return new PickupItemCommand($id, $s->id(), $a->id());
 
             case 'no_chest':
                 [$s, [$a]] = $this->game(1, $this->twoTileMap(), -1, 0);
 
-                return new OpenChestCommand($id, $s->getId(), $a->getId());
+                return new OpenChestCommand($id, $s->id(), $a->id());
 
             case 'no_key':
                 [$s, [$a]] = $this->game(1, $ground(new TreasureToken(4)), -1, 0);
 
-                return new OpenChestCommand($id, $s->getId(), $a->getId());
+                return new OpenChestCommand($id, $s->id(), $a->id());
 
             case 'inventory_full_pickup':
             case 'invalid_discard_pickup':
                 [$s, [$a], [$h]] = $this->game(1, $ground(new ItemToken(new Weapon(3))), -1, 0);
                 $this->giveInventory($h, $full);
-                $discard = $case === 'invalid_discard_pickup' ? new ItemSlot(ItemType::Scrolls, 0) : null;
+                $discard = $case === 'invalid_discard_pickup' ? new InventorySlot(ItemType::Scrolls, 0) : null;
 
-                return new PickupItemCommand(commandId: $id, sessionId: $s->getId(), userId: $a->getId(), discard: $discard);
+                return new PickupItemCommand(commandId: $id, sessionId: $s->id(), userId: $a->id(), discard: $discard);
 
             case 'inventory_full_loot':
             case 'invalid_discard_loot':
                 [$s, [$a], [$h]] = $this->game(1, $this->twoTileMap(), -1, 0);
                 $this->giveInventory($h, $full);
-                $s->enterLootChoice(new Weapon(3));
-                $this->gameSessionRepository->save($s);
-                $discard = $case === 'invalid_discard_loot' ? new ItemSlot(ItemType::Weapons, 5) : null;
+                $this->setTurn($s, TurnState::AwaitingLootChoice, pending: new Weapon(3));
+                $discard = $case === 'invalid_discard_loot' ? new InventorySlot(ItemType::Weapons, 5) : null;
 
-                return new ResolveLootCommand(commandId: $id, sessionId: $s->getId(), userId: $a->getId(), keepNew: true, discard: $discard);
+                return new ResolveLootCommand(commandId: $id, sessionId: $s->id(), userId: $a->id(), keepNew: true, discard: $discard);
         }
 
         throw new \InvalidArgumentException("Neznámy prípad $case");

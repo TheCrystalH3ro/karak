@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace App\Tests\Events;
 
-use App\Common\Position;
-use App\Entity\Tiles\TunnelTile;
-use App\Entity\Tokens\MonsterToken;
-use App\Enums\Direction;
-use App\Enums\TurnState;
-use App\EventHandler\PublishGameEventHandler;
-use App\EventHandler\PublishPlayerMovedHandler;
-use App\Events\PlayerMovedEvent;
-use App\Logger\FakeLogger;
-use App\Mercure\FakeHub;
-use App\Mercure\GameSessionTopicResolver;
+use App\Game\Application\Event\PlayerMovedEvent;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\Position;
+use App\Game\Domain\Dungeon\Tiles\TunnelTile;
+use App\Game\Domain\Dungeon\Tokens\MonsterToken;
+use App\Game\Domain\Turn\TurnState;
+use App\Game\Infrastructure\Fake\FakeHub;
+use App\Game\Infrastructure\Fake\FakeLogger;
+use App\Game\Infrastructure\Realtime\GameSessionTopicResolver;
+use App\Game\Infrastructure\Realtime\PublishGameEventHandler;
 use PHPUnit\Framework\TestCase;
 
 final class PublishMovementTest extends TestCase

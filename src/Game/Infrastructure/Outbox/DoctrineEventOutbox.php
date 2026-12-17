@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Game\Infrastructure\Outbox;
 
-use App\Events\GameEvent;
+use App\Game\Application\Event\GameEvent;
 use App\Game\Application\Port\EventOutbox;
 use App\Shared\Domain\Clock;
 use Doctrine\ORM\EntityManagerInterface;

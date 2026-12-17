@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Game\Infrastructure\Outbox;
 
 use App\Game\Application\Port\EventBus;
-use App\Persistence\UnitOfWorkInterface;
+use App\Game\Infrastructure\Persistence\UnitOfWorkInterface;
 use App\Shared\Domain\Clock;
 use Psr\Log\LoggerInterface;
 

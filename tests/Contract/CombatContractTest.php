@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Contract;
 
-use App\Entity\Inventory;
-use App\Entity\Item;
-use App\Entity\Items\Weapon;
-use App\Entity\Models\User;
-use App\Entity\Tokens\MonsterToken;
+use App\Game\Domain\Dungeon\Tokens\MonsterToken;
+use App\Game\Domain\Inventory\Inventory;
+use App\Game\Domain\Item\Item;
+use App\Game\Domain\Item\Weapon;
+use App\Game\Infrastructure\Persistence\GameRecord;
+use App\Identity\User;
 
 final class CombatContractTest extends ContractTestCase
 {
@@ -16,7 +17,7 @@ final class CombatContractTest extends ContractTestCase
      * Hráč vstúpi na preskúmanú dlaždicu s monštrom a čaká na útok.
      * Kocky (FakeDice) dávajú vždy 12: sila 1 = výhra, 12 = remíza, 20 = prehra.
      *
-     * @return array{0: \App\Entity\Models\GameSession, 1: User}
+     * @return array{0: GameRecord, 1: User}
      */
     private function monsterGame(int $strength, ?Item $drop = null, ?Inventory $inventory = null): array
     {

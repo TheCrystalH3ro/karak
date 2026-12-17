@@ -4,154 +4,161 @@ declare(strict_types=1);
 
 namespace App\Tests\Game;
 
-use App\Manager\DungeonManager;
-use App\Common\Position;
-use App\Entity\Tiles\RoomTile;
-use App\Entity\Tiles\TunnelTile;
-use App\Entity\Tokens\MonsterToken;
-use App\Enums\Direction;
-use App\Exceptions\InvalidPlacementException;
-use App\Exceptions\Reason\InvalidPlacementReason;
-use App\Game\FakeTokenBag;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\Dungeon;
+use App\Game\Domain\Dungeon\Exceptions\InvalidMovementException;
+use App\Game\Domain\Dungeon\Exceptions\InvalidPlacementException;
+use App\Game\Domain\Dungeon\InvalidPlacementReason;
+use App\Game\Domain\Dungeon\Position;
+use App\Game\Domain\Dungeon\Tiles\RoomTile;
+use App\Game\Domain\Dungeon\Tiles\TunnelTile;
+use App\Game\Domain\Dungeon\Tokens\MonsterToken;
+use App\Game\Domain\Dungeon\Tokens\TreasureToken;
+use App\Game\Infrastructure\Fake\FakeReturnableTileDeck;
+use App\Game\Infrastructure\Fake\FakeTileDeck;
+use App\Game\Infrastructure\Fake\FakeTokenBag;
 use App\Tests\Factory\DungeonFactory;
 use PHPUnit\Framework\TestCase;
 
 final class DungeonTest extends TestCase
 {
-    private function prepareDungeon() : DungeonManager
-    {
-        $dungeon = DungeonFactory::createDungeonManager();
-
-        return $dungeon;
-    }
-
     public function testStartTile() : void
     {
-        $tokenBag = new FakeTokenBag();
+        $start = new TunnelTile([Direction::North]);
 
-        $dungeon = new DungeonManager([], [], $tokenBag);
-
-        $exits = [
-            Direction::North
-        ];
-
-        $startTile = new TunnelTile($exits);
-
-        $dungeon->placeStartTile($startTile);
-
-        self::assertEquals($startTile, $dungeon->getTile(new Position(0, 0)));
+        self::assertEquals($start, Dungeon::startingWith($start)->tileAt(new Position(0, 0)));
     }
 
     public function testPlacement() : void
     {
-        $dungeon = $this->prepareDungeon();
+        $dungeon = DungeonFactory::dungeon();
+        $tile = new TunnelTile([Direction::East]);
 
-        $newTile = new TunnelTile([
-            Direction::East
-        ]);
+        $dungeon->placeTile(new Position(0, 0), Direction::West, $tile, new FakeTokenBag());
 
-        $dungeon->placeTile(new Position(0, 0), Direction::West, $newTile);
-
-        self::assertEquals($newTile, $dungeon->getTile(new Position(-1, 0)));
+        self::assertEquals($tile, $dungeon->tileAt(new Position(-1, 0)));
     }
 
     public function testNoExitFromCurrentTile() : void
     {
-        $dungeon = $this->prepareDungeon();
+        $reason = $this->placementReason(fn () => DungeonFactory::dungeon()->placeTile(new Position(0, 0), Direction::East, new TunnelTile([Direction::West]), new FakeTokenBag()));
 
-        $newTile = new TunnelTile([
-            Direction::West
-        ]);
-
-        $this->expectException(InvalidPlacementException::class);
-
-        try {
-            $dungeon->placeTile(new Position(0, 0), Direction::East, $newTile);
-        } catch(InvalidPlacementException $e) {
-            self::assertEquals(InvalidPlacementReason::NO_EXIT, $e->getReason());
-            throw $e;
-        }
+        self::assertSame(InvalidPlacementReason::NO_EXIT, $reason);
     }
 
     public function testNoEntranceForNewTile() : void
     {
-        $dungeon = $this->prepareDungeon();
+        $reason = $this->placementReason(fn () => DungeonFactory::dungeon()->placeTile(new Position(0, 0), Direction::West, new TunnelTile([Direction::South]), new FakeTokenBag()));
 
-        $newTile = new TunnelTile([
-            Direction::South
-        ]);
-
-        $this->expectException(InvalidPlacementException::class);
-
-        try {
-            $dungeon->placeTile(new Position(0, 0), Direction::West, $newTile);
-        } catch(InvalidPlacementException $e) {
-            self::assertEquals(InvalidPlacementReason::NO_ENTRANCE, $e->getReason());
-            throw $e;
-        }
+        self::assertSame(InvalidPlacementReason::NO_ENTRANCE, $reason);
     }
 
     public function testPositionIsAlreadyOccupied() : void
     {
-        $dungeon = $this->prepareDungeon();
+        $dungeon = DungeonFactory::withTunnelWest();
 
-        $newTile = new TunnelTile([
-            Direction::East
-        ]);
+        $reason = $this->placementReason(fn () => $dungeon->placeTile(new Position(0,0), Direction::West, new TunnelTile([Direction::East]), new FakeTokenBag()));
 
-        $dungeon->placeTile(new Position(0, 0), Direction::West, $newTile);
-
-        $this->expectException(InvalidPlacementException::class);
-
-        try {
-            $dungeon->placeTile(new Position(0, 0), Direction::West, $newTile);
-        } catch(InvalidPlacementException $e) {
-            self::assertEquals(InvalidPlacementReason::OCCUPIED, $e->getReason());
-            throw $e;
-        }
+        self::assertSame(InvalidPlacementReason::OCCUPIED, $reason);
     }
 
     public function testPlacementFromNonExistentPosition(): void
     {
-        $dungeon = $this->prepareDungeon();
+        $reason = $this->placementReason(fn () => DungeonFactory::dungeon()->placeTile(new Position(99, 99), Direction::West, new TunnelTile([Direction::East]), new FakeTokenBag()));
 
-        $newTile = new TunnelTile([
-            Direction::East
-        ]);
+        self::assertSame(InvalidPlacementReason::NOT_FOUND, $reason);
+    }
 
-        $this->expectException(InvalidPlacementException::class);
+    public function testRoomTileDrawsAToken(): void
+    {
+        $dungeon = DungeonFactory::dungeon();
+
+        $dungeon->placeTile(new Position(0, 0), Direction::West, new RoomTile([Direction::East]), new FakeTokenBag());
+
+        self::assertEquals(new MonsterToken(10), $dungeon->tokenAt(new Position(-1, 0)));
+    }
+
+    public function testTunnelTileDoesNotDrawAToken(): void
+    {
+        self::assertSame(0, DungeonFactory::withTunnelWest()->tokenCount());
+    }
+
+    public function testStepIntoUnexploredPlacesATileAndDrawsAToken(): void
+    {
+        $dungeon = DungeonFactory::dungeon();
+
+        $step = $dungeon->step(new Position(0, 0), Direction::West, new FakeTileDeck(), new FakeTokenBag());
+
+        self::assertEquals(new Position(0, 0), $step->from);
+        self::assertEquals(new Position(-1, 0), $step->to);
+        self::assertNotNull($step->tilePlaced);
+        self::assertEquals(new MonsterToken(10), $step->tokenPlaced);
+        self::assertTrue($step->startedCombat);
+        self::assertTrue($dungeon->hasTile(new Position(-1, 0)));
+    }
+
+    public function testStepThroughAWallIsBlocked(): void
+    {
+        $this->expectException(InvalidMovementException::class);
+
+        DungeonFactory::dungeon()->step(new Position(0, 0), Direction::East, new FakeTileDeck(), new FakeTokenBag());
+    }
+
+    public function testStepIntoAnExploredTileDoesNotPlaceAnything(): void
+    {
+        $step = DungeonFactory::withTunnelWest()->step(new Position(0, 0), Direction::West, new FakeTileDeck(), new FakeTokenBag());
+
+        self::assertNull($step->tilePlaced);
+        self::assertNull($step->tokenPlaced);
+        self::assertFalse($step->startedCombat);
+    }
+
+    public function testStepOntoAnExistingMonsterStartsCombatButReportsNoNewToken(): void
+    {
+        $dungeon = DungeonFactory::withTunnelWest(new MonsterToken(5));
+
+        $step = $dungeon->step(new Position(0, 0), Direction::West, new FakeTileDeck, new FakeTokenBag());
+
+        self::assertTrue($step->startedCombat);
+        self::assertNull($step->tokenPlaced);
+    }
+
+    public function testStepOntoATreasureDoesNotStartCombat(): void
+    {
+        $dungeon = DungeonFactory::withTunnelWest(new TreasureToken(3));
+
+        $step = $dungeon->step(new Position(0, 0), Direction::West, new FakeTileDeck(), new FakeTokenBag());
+
+        self::assertFalse($step->startedCombat);
+    }
+
+    public function testTileThatDoesNotFitGoesBackToTheDeck(): void
+    {
+        $deck = new FakeReturnableTileDeck();
 
         try {
-            $dungeon->placeTile(new Position(99, 99), Direction::West, $newTile);
-        } catch(InvalidPlacementException $e) {
-            self::assertEquals(InvalidPlacementReason::NOT_FOUND, $e->getReason());
-            throw $e;
+            DungeonFactory::dungeon()->step(new Position(0, 0), Direction::West, $deck, new FakeTokenBag());
+            self::fail('Mala vyhodiť InvalidMovementException');
+        } catch (InvalidMovementException) {
+            self::assertCount(1, $deck->returned);
         }
     }
 
-    public function testTokenWasPlacedOnRoomTile(): void
+    public function testSnapshotRoundTrip(): void
     {
-        $dungeon = $this->prepareDungeon();
+        $dungeon = DungeonFactory::withTunnelWest(new MonsterToken(5));
 
-        $newTile = new RoomTile([
-            Direction::East
-        ]);
-
-        $dungeon->placeTile(new Position(0, 0), Direction::West, $newTile);
-
-        self::assertEquals(new MonsterToken(10), $dungeon->getTokenAt(new Position(-1, 0)));
+        self::assertEquals($dungeon, Dungeon::reconstitute($dungeon->snapshot()));
     }
 
-    public function testTokenWasNotPlacedOnTunnelTile(): void
+    private function placementReason(callable $action): InvalidPlacementReason
     {
-        $dungeon = $this->prepareDungeon();
+        try {
+            $action();
+        } catch (InvalidPlacementException $e) {
+            return $e->getReason();
+        }
 
-        $newTile = new TunnelTile([
-            Direction::East
-        ]);
-
-        $dungeon->placeTile(new Position(0, 0), Direction::West, $newTile);
-
-        self::assertEquals(0, $dungeon->getTokenCount());
+        self::fail("Mala vyhodiť InvalidPlacementException.");
     }
 }

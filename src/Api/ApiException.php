@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
-use App\Enums\RejectionReason;
+use App\Game\Domain\RejectionReason;
 use RuntimeException;
 
 final class ApiException extends RuntimeException

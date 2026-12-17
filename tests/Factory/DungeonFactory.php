@@ -4,50 +4,28 @@ declare(strict_types=1);
 
 namespace App\Tests\Factory;
 
-use App\Entity\Tiles\TunnelTile;
-use App\Enums\Direction;
-use App\Game\Dice;
-use App\Game\FakeDice;
-use App\Game\FakeTileBag;
-use App\Game\FakeTokenBag;
-use App\Manager\DungeonManager;
-use App\Service\CombatResolver;
-use App\Service\DungeonService;
+use App\Game\Domain\Dungeon\Direction;
+use App\Game\Domain\Dungeon\Dungeon;
+use App\Game\Domain\Dungeon\Position;
+use App\Game\Domain\Dungeon\Tiles\TunnelTile;
+use App\Game\Domain\Dungeon\Token;
+use App\Game\Infrastructure\Fake\FakeTokenBag;
 
 final class DungeonFactory
 {
-    public static function createDungeonManager() : DungeonManager
+    public static function dungeon() : Dungeon
     {
-        $tokenBag = new FakeTokenBag();
+        return Dungeon::startingWith(new TunnelTile([Direction::North, Direction::West]));
+    }
 
-        $dungeon = new DungeonManager([], [], $tokenBag);
+    public static function withTunnelWest(?Token $token = null): Dungeon
+    {
+        $dungeon = self::dungeon();
+        $dungeon->placeTile(new Position(0, 0), Direction::West, new TunnelTile([Direction::East]), new FakeTokenBag());
 
-        $exits = [
-            Direction::North,
-            Direction::West
-        ];
-
-        $startTile = new TunnelTile($exits);
-
-        $dungeon->placeStartTile($startTile);
+        if ($token !== null)
+            $dungeon->placeToken($token, new Position(-1, 0));
 
         return $dungeon;
-    }
-
-    public static function createDungeonService() : DungeonService
-    {
-        $dice = new FakeDice();
-        return self::createDungeonServiceWithDice($dice);
-    }
-
-    public static function createDungeonServiceWithDice(Dice $dice) : DungeonService
-    {
-        $dungeonManager = self::createDungeonManager();
-
-        $combatResolver = new CombatResolver($dice);
-
-        $tileBag = new FakeTileBag();
-
-        return new DungeonService($dungeonManager, $combatResolver, $tileBag);
     }
 }

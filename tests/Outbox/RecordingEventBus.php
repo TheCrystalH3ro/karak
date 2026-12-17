@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Outbox;
 
-use App\Events\GameEvent;
+use App\Game\Application\Event\GameEvent;
 use App\Game\Application\Port\EventBus;
 use Override;
 
