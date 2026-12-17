@@ -1,0 +1,931 @@
+openapi: 3.0.3
+info:
+  title: Karak API
+  version: 1.0.0
+  description: |
+    Backend pre ťahovú dungeon-crawler hru pre viacerých hráčov, inšpirovanú stolnou hrou Karak.
+
+    **Akcie sú asynchrónne.** Endpoint akcie (`move`, `attack`, `loot`, `pickup`, `open-chest`) vráti `202` s `commandId`.
+    Výsledok príde ako event cez Mercure (SSE), nikdy v HTTP odpovedi. Schémy eventov sú v `components/schemas`
+    (`GameEvent` a konkrétne eventy). Protokol pripojenia a zosúladenia stavu je popísaný pri `GET /api/{sessionId}/subscribe`.
+
+    Súradnice: `North` = `y + 1`, `East` = `x + 1`, `South` = `y - 1`, `West` = `x - 1`.
+    Inventáre aj súčet pokladov sú verejné pre všetkých hráčov v hre.
+servers:
+  - url: http://localhost:8000
+    description: Lokálne vývojové prostredie
+tags:
+  - name: Auth
+    description: Registrácia a prihlásenie
+  - name: Game
+    description: Čítanie stavu hry a pripojenie na real-time
+  - name: Actions
+    description: Akcie hráča, všetky asynchrónne
+security:
+  - bearerAuth: []
+paths:
+  /api/register:
+    post:
+      tags: [Auth]
+      operationId: register
+      summary: Registrácia nového hráča
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: Používateľ vytvorený
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [success]
+        '409':
+          description: Meno je obsadené (`username_taken`, s `fields.username`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Prihlásenie
+      description: |
+        JWT obsahuje claimy `username`, `roles`, `iat`, `exp` a `userId`. Po vypršaní vráti ktorýkoľvek chránený
+        endpoint `401` s kódom `token_expired`, klient má presmerovať na login.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Prihlásený
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token:
+                    type: string
+                    description: JWT
+        '401':
+          description: Zlé meno alebo heslo (`invalid_credentials`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/{sessionId}/state:
+    get:
+      tags: [Game]
+      operationId: getGameState
+      summary: Plný snapshot hry
+      description: Na prvé načítanie a na reconnect. Verzia snapshotu (`version`) patrí ku zvyšku odpovede.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Snapshot hry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GameState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotInSession'
+  /api/{sessionId}/subscribe:
+    get:
+      tags: [Game]
+      operationId: subscribe
+      summary: Údaje na pripojenie na Mercure
+      description: |
+        Klient nemá topicy skladať sám, použije `topics` z odpovede. Eventy majú schému `GameEvent`.
+
+        **Protokol:**
+        1. Zavolaj `GET /subscribe`.
+        2. Otvor SSE na `hubUrl` s parametrami `?topic=<topics[0]>&topic=<topics[1]>`. Natívny `EventSource` nevie
+           poslať `Authorization` hlavičku, použi `event-source-polyfill` s `Authorization: Bearer <token>`.
+        3. Prichádzajúce eventy zatiaľ len ukladaj do bufra.
+        4. Zavolaj `GET /state`.
+        5. Zahoď eventy s `version <= state.version`, ostatné aplikuj v poradí podľa `version`.
+        6. Ak vidíš medzeru vo `version`, načítaj `GET /state` znova a opakuj od kroku 5.
+        7. Po vypršaní tokenu alebo výpadku spojenia začni od kroku 1.
+
+        `CommandRejected` prichádza len hráčovi, ktorého príkaz bol zamietnutý (user topic), a nemá `version`.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Pripojenie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotInSession'
+  /api/{sessionId}/move:
+    post:
+      tags: [Actions]
+      operationId: move
+      summary: Pohyb
+      description: Platné pri `turnState = normal`, keď je hráč na ťahu.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotInSession'
+        '409':
+          $ref: '#/components/responses/TurnRejected'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/{sessionId}/attack:
+    post:
+      tags: [Actions]
+      operationId: attack
+      summary: Útok na monštrum
+      description: Platné len pri `turnState = awaiting_attack`, keď je hráč na ťahu.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionRequest'
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotInSession'
+        '409':
+          $ref: '#/components/responses/TurnRejected'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/{sessionId}/loot:
+    post:
+      tags: [Actions]
+      operationId: resolveLoot
+      summary: Voľba po víťazstve, keď je skupina inventára plná
+      description: |
+        Platné len pri `turnState = awaiting_loot_choice`, keď je hráč na ťahu.
+
+        - `keepNew: false`: nový predmet ostane ležať na dlaždici.
+        - `keepNew: true`: `discard` je povinný a musí byť z tej istej skupiny ako nový predmet. Zahodený predmet ostane ležať.
+
+        Eventy: `InventoryChanged`, `TokenChanged`, `TurnChanged`. Ťah sa skončí.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveLootRequest'
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotInSession'
+        '409':
+          $ref: '#/components/responses/TurnRejected'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/{sessionId}/pickup:
+    post:
+      tags: [Actions]
+      operationId: pickUp
+      summary: Zdvihnutie predmetu zo zeme
+      description: |
+        Hráč stojí na dlaždici s tokenom `item`. Platné pri `turnState = normal`. `discard` treba poslať, len keď je
+        príslušná skupina plná. Zdvihnutie ukončí ťah (nespotrebuje krok).
+        Eventy: `InventoryChanged`, `TokenChanged`, `TurnChanged`.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupRequest'
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotInSession'
+        '409':
+          $ref: '#/components/responses/TurnRejected'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+  /api/{sessionId}/open-chest:
+    post:
+      tags: [Actions]
+      operationId: openChest
+      summary: Otvorenie truhly
+      description: |
+        Hráč stojí na dlaždici s tokenom `treasure` a má kľúč. Platné pri `turnState = normal`. Kľúč sa spotrebuje,
+        hráč získa poklad. Eventy: `InventoryChanged`, `TokenChanged` (`token: null`), `TurnChanged`.
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionRequest'
+      responses:
+        '202':
+          $ref: '#/components/responses/Accepted'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotInSession'
+        '409':
+          $ref: '#/components/responses/TurnRejected'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      description: Identifikátor hry, kladné celé číslo (inak `404 not_found`)
+      schema:
+        type: integer
+        minimum: 1
+  responses:
+    Accepted:
+      description: |
+        Príkaz prijatý. Výsledok príde eventmi. Opakovaný request s rovnakým `commandId` je bezpečný: ak už bol príkaz
+        spracovaný, dostaneš `202` a nič sa nezopakuje.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Accepted'
+    Unauthorized:
+      description: Chýbajúci alebo pokazený token (`unauthorized`), alebo vypršaný token (`token_expired`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotInSession:
+      description: Hráč nie je v tejto hre (`not_in_session`, aj keď hra neexistuje)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TurnRejected:
+      description: |
+        Akcia zamietnutá hneď. `error.code` je jeden z `not_your_turn`, `awaiting_attack`, `not_awaiting_attack`,
+        `awaiting_loot_choice`, `not_awaiting_loot_choice`, `game_finished` (rovnaké hodnoty ako `reason` v evente
+        `CommandRejected`). Ostatné dôvody zamietnutia prídu len ako event.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ValidationFailed:
+      description: Zlý vstup (napr. neplatný smer, neplatné `commandId`). Chybné polia sú v `error.fields`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    ErrorCode:
+      type: string
+      enum:
+        - bad_request
+        - unauthorized
+        - token_expired
+        - invalid_credentials
+        - forbidden
+        - not_in_session
+        - not_found
+        - method_not_allowed
+        - username_taken
+        - not_your_turn
+        - awaiting_attack
+        - not_awaiting_attack
+        - awaiting_loot_choice
+        - not_awaiting_loot_choice
+        - game_finished
+        - validation_failed
+        - internal_error
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code]
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            message:
+              type: string
+              description: Voliteľné, len pri ladení. Klient podľa `code` skladá vlastný text.
+            fields:
+              type: object
+              description: Len pri validácii. Kľúč je názov poľa.
+              additionalProperties:
+                type: string
+    RegisterRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 255
+        password:
+          type: string
+          minLength: 8
+          maxLength: 4096
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+    CommandId:
+      type: string
+      format: uuid
+      description: |
+        Voliteľný identifikátor príkazu od klienta. Ak ho nepošleš, vygeneruje ho server. Vráti sa v `202` aj vo
+        všetkých eventoch príkazu, takže event, ktorý príde skôr ako HTTP odpoveď, vieš spárovať. Pre každý nový
+        príkaz generuj nové ID.
+    ActionRequest:
+      type: object
+      properties:
+        commandId:
+          $ref: '#/components/schemas/CommandId'
+    MoveRequest:
+      type: object
+      required: [direction]
+      properties:
+        direction:
+          $ref: '#/components/schemas/Direction'
+        commandId:
+          $ref: '#/components/schemas/CommandId'
+    ResolveLootRequest:
+      type: object
+      required: [keepNew]
+      properties:
+        keepNew:
+          type: boolean
+        discard:
+          $ref: '#/components/schemas/ItemSlot'
+        commandId:
+          $ref: '#/components/schemas/CommandId'
+    PickupRequest:
+      type: object
+      properties:
+        discard:
+          $ref: '#/components/schemas/ItemSlot'
+        commandId:
+          $ref: '#/components/schemas/CommandId'
+    ItemSlot:
+      type: object
+      description: Označenie predmetu na zahodenie. Poklady sa zahodiť nedajú.
+      required: [type, index]
+      properties:
+        type:
+          type: string
+          enum: [weapons, scrolls, keys]
+        index:
+          type: integer
+          minimum: 0
+          description: Pozícia v poli `inventory[type]` aktuálneho inventára hráča
+    Accepted:
+      type: object
+      required: [status, commandId]
+      properties:
+        status:
+          type: string
+          enum: [accepted]
+        commandId:
+          type: string
+          format: uuid
+    Subscription:
+      type: object
+      required: [status, token, hubUrl, topics]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        token:
+          type: string
+          description: JWT pre Mercure subscriber
+        hubUrl:
+          type: string
+        topics:
+          type: array
+          items:
+            type: string
+          description: Verejný topic hry a súkromný topic hráča
+    Direction:
+      type: string
+      enum: [North, East, South, West]
+    Position:
+      type: object
+      required: [x, y]
+      properties:
+        x:
+          type: integer
+        y:
+          type: integer
+    Tile:
+      type: object
+      required: [type, exits]
+      properties:
+        type:
+          type: string
+          enum: [tunnel, room]
+        exits:
+          type: array
+          minItems: 1
+          description: Len otvorené strany
+          items:
+            $ref: '#/components/schemas/Direction'
+    WeaponItem:
+      type: object
+      required: [type, bonus]
+      properties:
+        type:
+          type: string
+          enum: [weapon]
+        bonus:
+          type: integer
+          minimum: 1
+    ScrollItem:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [scroll-damage, scroll-health]
+    KeyItem:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [key]
+    TreasureItem:
+      type: object
+      required: [type, value]
+      properties:
+        type:
+          type: string
+          enum: [treasure]
+        value:
+          type: integer
+          minimum: 1
+    Item:
+      oneOf:
+        - $ref: '#/components/schemas/WeaponItem'
+        - $ref: '#/components/schemas/ScrollItem'
+        - $ref: '#/components/schemas/KeyItem'
+        - $ref: '#/components/schemas/TreasureItem'
+      discriminator:
+        propertyName: type
+        mapping:
+          weapon: '#/components/schemas/WeaponItem'
+          scroll-damage: '#/components/schemas/ScrollItem'
+          scroll-health: '#/components/schemas/ScrollItem'
+          key: '#/components/schemas/KeyItem'
+          treasure: '#/components/schemas/TreasureItem'
+    MonsterToken:
+      type: object
+      required: [type, strength]
+      description: Predmet, ktorý monštrum nesie, sa klientom neposiela. Odhalí sa až v `CombatResult.loot` po víťazstve.
+      properties:
+        type:
+          type: string
+          enum: [monster]
+        strength:
+          type: integer
+          minimum: 1
+    TreasureToken:
+      type: object
+      required: [type]
+      description: Hodnota truhly je skrytá do otvorenia.
+      properties:
+        type:
+          type: string
+          enum: [treasure]
+    ItemToken:
+      type: object
+      required: [type, item]
+      description: Predmet ležiaci na dlaždici (po výmene alebo keď ho hráč nechal ležať), je verejný.
+      properties:
+        type:
+          type: string
+          enum: [item]
+        item:
+          $ref: '#/components/schemas/Item'
+    EmptyToken:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [empty]
+    PublicToken:
+      description: Verejný tvar tokenu.
+      oneOf:
+        - $ref: '#/components/schemas/MonsterToken'
+        - $ref: '#/components/schemas/TreasureToken'
+        - $ref: '#/components/schemas/ItemToken'
+        - $ref: '#/components/schemas/EmptyToken'
+      discriminator:
+        propertyName: type
+        mapping:
+          monster: '#/components/schemas/MonsterToken'
+          treasure: '#/components/schemas/TreasureToken'
+          item: '#/components/schemas/ItemToken'
+          empty: '#/components/schemas/EmptyToken'
+    NullValue:
+      type: object
+      nullable: true
+      enum: [null]
+      description: Iba hodnota `null`. Pomocná schéma, v OpenAPI 3.0 je to jediný spoľahlivý zápis nullable odkazu.
+    NullablePublicToken:
+      description: Verejný tvar tokenu. `null` znamená dlaždicu bez tokenu.
+      oneOf:
+        - $ref: '#/components/schemas/PublicToken'
+        - $ref: '#/components/schemas/NullValue'
+    NullableTile:
+      description: Dlaždica, alebo `null`, ak hráč vstúpil na už preskúmanú dlaždicu.
+      oneOf:
+        - $ref: '#/components/schemas/Tile'
+        - $ref: '#/components/schemas/NullValue'
+    NullablePosition:
+      description: Pozícia, alebo `null`. Pri `victory` je `null`, pri `draw` a `defeat` je to pozícia, kam sa hráč vrátil.
+      oneOf:
+        - $ref: '#/components/schemas/Position'
+        - $ref: '#/components/schemas/NullValue'
+    NullableItem:
+      description: Predmet, o ktorom sa práve rozhoduje (len pri `awaiting_loot_choice`), inak `null`.
+      oneOf:
+        - $ref: '#/components/schemas/Item'
+        - $ref: '#/components/schemas/NullValue'
+    Inventory:
+      type: object
+      required: [weapons, scrolls, keys]
+      description: Poklady v ňom nie sú, majú vlastný neobmedzený slot a ukazuje ich súčet `treasure`.
+      properties:
+        weapons:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeaponItem'
+        scrolls:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScrollItem'
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/KeyItem'
+    TurnState:
+      type: string
+      enum: [normal, awaiting_attack, awaiting_loot_choice]
+    PlayerState:
+      type: object
+      required: [userId, username, position, health, maxHealth, inventory, treasure]
+      properties:
+        userId:
+          type: integer
+        username:
+          type: string
+        position:
+          $ref: '#/components/schemas/Position'
+        health:
+          type: integer
+          minimum: 0
+        maxHealth:
+          type: integer
+          minimum: 1
+        inventory:
+          $ref: '#/components/schemas/Inventory'
+        treasure:
+          type: integer
+          minimum: 0
+          description: Súčet hodnôt pokladov
+    TileEntry:
+      type: object
+      required: [position, tile, token]
+      properties:
+        position:
+          $ref: '#/components/schemas/Position'
+        tile:
+          $ref: '#/components/schemas/Tile'
+        token:
+          $ref: '#/components/schemas/NullablePublicToken'
+    GameState:
+      type: object
+      required:
+        - sessionId
+        - localUserId
+        - version
+        - status
+        - activeUserId
+        - turnOrder
+        - turnState
+        - movesRemaining
+        - turnNumber
+        - inventoryCapacity
+        - pendingItem
+        - players
+        - tiles
+      properties:
+        sessionId:
+          type: integer
+        localUserId:
+          type: integer
+        version:
+          type: integer
+          minimum: 0
+          description: Poradie poslednej zmeny stavu. Eventy s `version <= version` sú už v snapshote zahrnuté.
+        status:
+          type: string
+          enum: [active, finished]
+        activeUserId:
+          type: integer
+        turnOrder:
+          type: array
+          description: Poradie ťahov. Po `activeUserId` príde v zozname nasledujúci, na konci sa cyklí od začiatku.
+          items:
+            type: integer
+        turnState:
+          $ref: '#/components/schemas/TurnState'
+        movesRemaining:
+          type: integer
+          minimum: 0
+        turnNumber:
+          type: integer
+          minimum: 1
+        inventoryCapacity:
+          type: object
+          description: Kapacita jednej skupiny inventára. Nehardcoduj ju.
+          required: [weapons, scrolls, keys]
+          properties:
+            weapons:
+              type: integer
+            scrolls:
+              type: integer
+            keys:
+              type: integer
+        pendingItem:
+          $ref: '#/components/schemas/NullableItem'
+        players:
+          type: array
+          description: Zoradené podľa `turnOrder`
+          items:
+            $ref: '#/components/schemas/PlayerState'
+        tiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/TileEntry'
+    EventEnvelope:
+      type: object
+      required: [eventType, sessionId, commandId]
+      properties:
+        eventType:
+          type: string
+        sessionId:
+          type: integer
+        commandId:
+          type: string
+          description: Príkaz, ktorý event vyprodukoval (zhoduje sa s hodnotou z `202`)
+    PlayerMovedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [eventType, version, userId, position, turnState, movesRemaining, tilePlaced, tokenPlaced]
+          properties:
+            eventType:
+              type: string
+              enum: [PlayerMoved]
+            version:
+              type: integer
+              minimum: 1
+            userId:
+              type: integer
+            position:
+              $ref: '#/components/schemas/Position'
+            turnState:
+              $ref: '#/components/schemas/TurnState'
+            movesRemaining:
+              type: integer
+              description: Pri poslednom kroku ťahu je to už hodnota nového ťahu a hneď nasleduje `TurnChanged`.
+            tilePlaced:
+              $ref: '#/components/schemas/NullableTile'
+            tokenPlaced:
+              $ref: '#/components/schemas/NullablePublicToken'
+    DiceRollEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [eventType, version, userId, rolls]
+          properties:
+            eventType:
+              type: string
+              enum: [DiceRoll]
+            version:
+              type: integer
+              minimum: 1
+            userId:
+              type: integer
+            rolls:
+              type: array
+              description: Čisto na vizualizáciu hodu kockami
+              items:
+                type: integer
+                minimum: 1
+                maximum: 6
+    CombatResultEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [eventType, version, userId, result, heroHealth, turnState, newPosition, loot]
+          properties:
+            eventType:
+              type: string
+              enum: [CombatResult]
+            version:
+              type: integer
+              minimum: 1
+            userId:
+              type: integer
+            result:
+              type: string
+              enum: [victory, draw, defeat]
+              description: Súčet dvoch kociek väčší ako sila monštra je výhra, rovný remíza, menší prehra.
+            heroHealth:
+              type: integer
+              minimum: 0
+            turnState:
+              $ref: '#/components/schemas/TurnState'
+            newPosition:
+              $ref: '#/components/schemas/NullablePosition'
+            loot:
+              type: object
+              nullable: true
+              description: '`null`, ak monštrum nič nezhodilo, alebo pri `draw` a `defeat`.'
+              required: [item, outcome]
+              properties:
+                item:
+                  $ref: '#/components/schemas/Item'
+                outcome:
+                  type: string
+                  enum: [added, choice_required]
+                  description: |
+                    `added`: predmet je už v inventári, nasleduje `InventoryChanged` a `TurnChanged`.
+                    `choice_required`: skupina je plná, `turnState` je `awaiting_loot_choice` a hráč musí zavolať `POST /loot`.
+    TokenChangedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [eventType, version, position, token]
+          properties:
+            eventType:
+              type: string
+              enum: [TokenChanged]
+            version:
+              type: integer
+              minimum: 1
+            position:
+              $ref: '#/components/schemas/Position'
+            token:
+              $ref: '#/components/schemas/NullablePublicToken'
+    InventoryChangedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          description: Výsledný stav inventára hráča (nie delta). Môže prísť aj bez skutočnej zmeny obsahu.
+          required: [eventType, version, userId, inventory, treasure]
+          properties:
+            eventType:
+              type: string
+              enum: [InventoryChanged]
+            version:
+              type: integer
+              minimum: 1
+            userId:
+              type: integer
+            inventory:
+              $ref: '#/components/schemas/Inventory'
+            treasure:
+              type: integer
+              minimum: 0
+    TurnChangedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          required: [eventType, version, activeUserId, turnState, movesRemaining, turnNumber]
+          properties:
+            eventType:
+              type: string
+              enum: [TurnChanged]
+            version:
+              type: integer
+              minimum: 1
+            activeUserId:
+              type: integer
+            turnState:
+              $ref: '#/components/schemas/TurnState'
+            movesRemaining:
+              type: integer
+            turnNumber:
+              type: integer
+              minimum: 1
+    CommandRejectedEvent:
+      allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          description: Prichádza len hráčovi, ktorého príkaz bol zamietnutý (user topic), a nemá `version`. Môže prísť aj dvakrát, klient ho má ignorovať, ak už príkaz vyriešil.
+          required: [eventType, userId, command, reason]
+          properties:
+            eventType:
+              type: string
+              enum: [CommandRejected]
+            userId:
+              type: integer
+            command:
+              type: string
+              enum: [move, attack, resolve_loot, pickup, open_chest]
+            reason:
+              type: string
+              enum:
+                - not_your_turn
+                - awaiting_attack
+                - not_awaiting_attack
+                - awaiting_loot_choice
+                - not_awaiting_loot_choice
+                - game_finished
+                - movement_blocked
+                - inventory_full
+                - invalid_discard
+                - nothing_to_pick_up
+                - no_chest
+                - no_key
+    GameEvent:
+      description: Event prichádzajúci cez Mercure. Druh určuje pole `eventType`.
+      oneOf:
+        - $ref: '#/components/schemas/PlayerMovedEvent'
+        - $ref: '#/components/schemas/DiceRollEvent'
+        - $ref: '#/components/schemas/CombatResultEvent'
+        - $ref: '#/components/schemas/TokenChangedEvent'
+        - $ref: '#/components/schemas/InventoryChangedEvent'
+        - $ref: '#/components/schemas/TurnChangedEvent'
+        - $ref: '#/components/schemas/CommandRejectedEvent'
+      discriminator:
+        propertyName: eventType
+        mapping:
+          PlayerMoved: '#/components/schemas/PlayerMovedEvent'
+          DiceRoll: '#/components/schemas/DiceRollEvent'
+          CombatResult: '#/components/schemas/CombatResultEvent'
+          TokenChanged: '#/components/schemas/TokenChangedEvent'
+          InventoryChanged: '#/components/schemas/InventoryChangedEvent'
+          TurnChanged: '#/components/schemas/TurnChangedEvent'
+          CommandRejected: '#/components/schemas/CommandRejectedEvent'

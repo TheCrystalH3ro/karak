@@ -18,3 +18,8 @@ identity_controllers:
         path: ../src/Identity/UI/Http/
         namespace: App\Identity\UI\Http
     type: attribute
+
+when@dev:
+    api_doc:
+        resource: ../src/Api/DocController.php
+        type: attribute
